@@ -1,3 +1,5 @@
+'use strict';
+
 const constants = require('./constants');
 const skky = require('./skky');
 const WebSocketClient = require('websocket').client;
@@ -6,7 +8,7 @@ const app = require('./index');
 const iot = require('./iot');
 
 function hasCommandCode(jo, code) {
-	for(var cmd = null, index = 0; cmd = skky.getObject(jo.c, index); ++index) {
+	for(let cmd = null, index = 0; (cmd = skky.getObject(jo.c, index)); ++index) {
 		if (code == cmd.code)
 			return true;
 	}
@@ -15,7 +17,7 @@ function hasCommandCode(jo, code) {
 }
 
 function hasResponseCommand(jo, code) {
-	for(var cmd = null, index = 0; cmd = skky.getObject(jo.c, index); ++index) {
+	for(let cmd = null, index = 0; (cmd = skky.getObject(jo.c, index)); ++index) {
 		if (code == cmd.code)
 			return true;
 	}
@@ -23,31 +25,31 @@ function hasResponseCommand(jo, code) {
 	return false;
 }
 
-var webSocketManager = function(funcServerUrl, funcGetConfig, funcOnConnect, funcGetKeepAliveData) {
-	var fname = 'WS: ';
-	var self = this;
+const webSocketManager = function(funcServerUrl, funcGetConfig, funcOnConnect, funcGetKeepAliveData) {
+	const fname = 'WS: ';
+	const self = this;
 
-	var _WebSocketClient = new WebSocketClient();
-	var _wsServerUrl = funcServerUrl();
+	const _WebSocketClient = new WebSocketClient();
+	let _wsServerUrl = funcServerUrl();
 
-	var keepAliveTimerId = 0;
-	var keepAliveTimerInterval = 60000;	// 1 minute
-	var serverLastReceive = 0;
-	var lastConnectAttempt = new Date().getTime();
-	var lastConnectClosed = new Date().getTime();
-	var lastConnectError = 0;
-	var lastConnectFailure = new Date().getTime();
-	var lastConnectSuccess = 0;
+	let keepAliveTimerId = 0;
+	const keepAliveTimerInterval = 60000;	// 1 minute
+	let serverLastReceive = 0;
+	let lastConnectAttempt = new Date().getTime();
+	let lastConnectClosed = new Date().getTime();
+	let lastConnectError = 0;
+	let lastConnectFailure = new Date().getTime();
+	let lastConnectSuccess = 0;
 
-	var _wsServerConnection = null;
+	let _wsServerConnection = null;
 	
 	this.sentCommandIds = [];
 	
 	this.isCommandFound = function(jo) {
-		var removed = 0;
-		for(var cmd = null, index = 0; cmd = skky.getObject(jo.c, index); ++index) {
-			for(var i = 0; i < this.sentCommandIds.length; ++i) {
-				var id = this.sentCommandIds[i];
+		let removed = 0;
+		for(let cmd = null, index = 0; (cmd = skky.getObject(jo.c, index)); ++index) {
+			for(let i = 0; i < this.sentCommandIds.length; ++i) {
+				const id = this.sentCommandIds[i];
 				if (id == cmd.id) {
 					this.sentCommandIds.splice(i, 1);
 					++removed;
@@ -92,7 +94,7 @@ var webSocketManager = function(funcServerUrl, funcGetConfig, funcOnConnect, fun
 				connection.on('message', function(message) {
 					try {
 						if (message.type === 'utf8') {
-							var jo = JSON.parse(message.utf8Data);
+							const jo = JSON.parse(message.utf8Data);
 							
 							if (self.isCommandFound(jo)) {
 								if (!hasCommandCode(jo, constants.CMDCODE_KeepAlive))
@@ -102,7 +104,7 @@ var webSocketManager = function(funcServerUrl, funcGetConfig, funcOnConnect, fun
 							}
 							else {
 								console.log(fname + 'Received message at ' + new Date().toLocaleString() + ': ' + message.utf8Data);
-								var iotret = app.processCommands(jo);
+								const iotret = app.processCommands(jo);
 								if (skky.isNullOrUndefined(iotret))
 									console.log(fname + 'No need to respond to message.');
 								else
@@ -131,7 +133,7 @@ var webSocketManager = function(funcServerUrl, funcGetConfig, funcOnConnect, fun
 	};
 
 	this.getConnectRetryInMillis = function() {
-		var timeoutInMillis = 10000;
+		let timeoutInMillis = 10000;
 		try {
 			if(timeoutInMillis < funcGetConfig().configRequestRetryInMillis)
 				timeoutInMillis = funcGetConfig().configRequestRetryInMillis;
@@ -147,10 +149,10 @@ var webSocketManager = function(funcServerUrl, funcGetConfig, funcOnConnect, fun
 			if (!this.isConnected()) {
 				_wsServerUrl = funcServerUrl();
 	
-				var d = new Date();
+				const d = new Date();
 				console.log(fname + 'Attempting to connect to ' + _wsServerUrl + ' at ' + d.toLocaleString() + '.');
 
-				var gerokey = funcGetConfig().gerokey;
+				let gerokey = funcGetConfig().gerokey;
 				if (!skky.hasData(gerokey))
 					gerokey = funcGetConfig().nodeId;
 
@@ -177,11 +179,11 @@ var webSocketManager = function(funcServerUrl, funcGetConfig, funcOnConnect, fun
 		return (!skky.isNullOrUndefined(_wsServerConnection) && _wsServerConnection.connected);
 	};
 	this.send = function(jo) {
-		var iotstr = '';
+		let iotstr = '';
 		
 		try {
 			if (this.isConnected()) {
-				for(var cmd = null, index = 0; cmd = skky.getObject(jo.c, index); ++index) {
+				for(let cmd = null, index = 0; (cmd = skky.getObject(jo.c, index)); ++index) {
 					if (!skky.isNullOrUndefined(cmd.id))
 						this.sentCommandIds.push(cmd.id);
 				}
@@ -208,13 +210,13 @@ var webSocketManager = function(funcServerUrl, funcGetConfig, funcOnConnect, fun
 			this.keepAlive();
 		}
 		else {
-			var lastErrTime = lastConnectClosed;
+			let lastErrTime = lastConnectClosed;
 			if (lastConnectError > lastErrTime)
 				lastErrTime = lastConnectError;
 			if (lastConnectFailure > lastErrTime)
 				lastErrTime = lastConnectFailure;
 
-			var d = new Date();
+			let d = new Date();
 			d = new Date(d.getTime() + this.getConnectRetryInMillis());
 
 			if (lastErrTime <= d.getTime()) {

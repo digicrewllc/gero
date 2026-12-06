@@ -1,6 +1,8 @@
-var iot = require('./iot');
+'use strict';
 
-var gpio = function(pin) {
+const iot = require('./iot');
+
+const gpio = function(pin) {
 	this.pin = pin;
 	
 	this.setAsInput = function(pin) {
@@ -18,14 +20,14 @@ var gpio = function(pin) {
 }
 
 this.createInput = function(pin) {
-	var g = new gpio(pin);
+	const g = new gpio(pin);
 	g.setAsInput();
 	
 	return g;
 }
 
 this.createOutput = function(pin) {
-	var g = new gpio(pin);
+	const g = new gpio(pin);
 	g.setAsOutput();
 	
 	return g;

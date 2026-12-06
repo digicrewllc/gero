@@ -1,9 +1,11 @@
+'use strict';
+
 const skky = require('./skky');
 const wpi = require('wiring-pi');
 
 wpi.wiringPiSetup();    // Setup WiringPi once.
 
-var gpio = function(pin) {
+const gpio = function(pin) {
 	this.pin = pin;
 	this.lastValue = 0;
 	
@@ -19,14 +21,14 @@ var gpio = function(pin) {
 	
 	this.setAsOutputPwm = function(pwmRange) {
 		wpi.pinMode(this.pin, wpi.PWM_OUTPUT);
-		var rc = wpi.softPwmCreate(this.pin, 0, pwmRange);
+		const rc = wpi.softPwmCreate(this.pin, 0, pwmRange);
 		console.log('Setting pin ' + this.pin + ' to PWM with range: ' + pwmRange + '. Return value: ' + rc + '.');
 	};
 	
 	this.setAsButtonHandler = function(callback) {
-		var fname = 'setAsButtonHandler: ';
+		const fname = 'setAsButtonHandler: ';
 		
-		var self = this;
+		const self = this;
 		wpi.pinMode(this.pin, wpi.INPUT);
 		
 		console.log(fname + 'Setting button interrupt handler on pin ' + this.pin + '.');
@@ -61,28 +63,28 @@ var gpio = function(pin) {
 };
 
 this.createInput = function(pin) {
-	var g = new gpio(pin);
+	const g = new gpio(pin);
 	g.setAsInput();
 	
 	return g;
 };
 
 this.createOutput = function(pin) {
-	var g = new gpio(pin);
+	const g = new gpio(pin);
 	g.setAsOutput();
 	
 	return g;
 };
 
 this.createOutputPwm = function(pin, pwmRange) {
-	var g = new gpio(pin);
+	const g = new gpio(pin);
 	g.setAsOutputPwm(pwmRange);
 	
 	return g;
 };
 
 this.createButtonHandler = function(pin, callback) {
-	var g = new gpio(pin);
+	const g = new gpio(pin);
 	g.setAsButtonHandler(callback);
 	
 	return g;

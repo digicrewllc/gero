@@ -1,4 +1,5 @@
-const sleep = require('sleep');
+'use strict';
+
 const util = require('util');
 const fs = require('fs');
 const skky = require('./skky');
@@ -7,7 +8,7 @@ const iot = require('./iot');
 const gpio = require('./gpio');
 const app = require('./index');
 
-var exec = require('child_process').exec;
+const exec = require('child_process').exec;
 
 function puts(error, stdout, stderr) {
 	//console.log(stdout);
@@ -20,7 +21,7 @@ function puts(error, stdout, stderr) {
 	console.log('stderr: ' + stderr);
 }
 
-var bluegiga = null;
+let bluegiga = null;
 
 function getBlueGiga() {
 	if(null === bluegiga) {
@@ -46,8 +47,8 @@ this.apps = [];
 this.rgbBleState = 0;
 
 this.findGpio = function(gpioid) {
-	for(var gp in this.gpios) {
-		var gpio = this.gpios[gp];
+	for(const gp in this.gpios) {
+		const gpio = this.gpios[gp];
 		if (gpio.id == gpioid)
 			return gpio;
 	}
@@ -56,8 +57,8 @@ this.findGpio = function(gpioid) {
 };
 
 this.findGpioFromPin = function(pin) {
-	for(var gp in this.gpios) {
-		var gpio = this.gpios[gp];
+	for(const gp in this.gpios) {
+		const gpio = this.gpios[gp];
 		if (gpio.pin == pin)
 			return gpio;
 	}
@@ -66,9 +67,9 @@ this.findGpioFromPin = function(pin) {
 };
 
 this.removeGpio = function(gpioid) {
-	for(var i = this.gpios.length - 1; i >= 0; i--) {
+	for(let i = this.gpios.length - 1; i >= 0; i--) {
 		if(this.gpios[i].id === gpioid) {
-		   array.splice(i, 1);
+		   this.gpios.splice(i, 1);
 		}
 	}
 };
@@ -82,9 +83,9 @@ this.findFirstLed = function() {
 };
 
 this.findAllOfType = function(type) {
-	var arr = [];
-	for(var gp in this.gpios) {
-		var gpio = this.gpios[gp];
+	const arr = [];
+	for(const gp in this.gpios) {
+		const gpio = this.gpios[gp];
 		if (gpio.getTypeNameLower() == (type || '').toLowerCase())
 			arr.push(gpio);
 	}
@@ -93,8 +94,8 @@ this.findAllOfType = function(type) {
 };
 
 this.findFirstOfType = function(type) {
-	for(var gp in this.gpios) {
-		var gpio = this.gpios[gp];
+	for(const gp in this.gpios) {
+		const gpio = this.gpios[gp];
 		if (gpio.getTypeNameLower() == (type || '').toLowerCase())
 			return gpio;
 	}
@@ -122,7 +123,7 @@ this.addNewApp = function(jo) {
 
 this.addNewGpio = function(jo) {
 	this.removeGpio(jo.id);
-	var gp = gpio.getNew(jo);
+	const gp = gpio.getNew(jo);
 	console.log('addNewGpio: ' + util.inspect(gp, null, null));
 	gp.init();
 		
@@ -132,23 +133,23 @@ this.addNewGpio = function(jo) {
 };
 
 this.runApp = function(appobj) {
-	var fname = 'runApp: ';
-	var ret = iot.getBase();
+	const fname = 'runApp: ';
+	let ret = iot.getBase();
 
 	if (skky.isNullOrUndefined(appobj)) {
 		console.log('Could not run application. Invalid object.');
 	}
 	else {
 		switch (appobj.apptype || 0) {
-			case constants.APPID_ColorPickerRgb:
-				rgbBleState = appobj.state || 0;
-				var bg = getBlueGiga();
+			case constants.APPID_ColorPickerRgb: {
+				this.rgbBleState = appobj.state || 0;
+				const bg = getBlueGiga();
 				if(null === bg)
 					ret.addError('Unable to communicate with the m-light using BLE.');
 				else
 					bg.sendled(appobj.red || 0, appobj.green || 0, appobj.blue || 0);
-				//console.log('bluegiga ret: ' + util.inspect(ret, null, null));
 				break;
+			}
 
 			case constants.APPID_Shift8_595:
 				ret = this.shift8_595(appobj.sdiid, appobj.rclkid, appobj.srclkid, appobj.val, appobj.byteShiftCount, appobj.ishex || false, appobj.delay || 0);
@@ -181,7 +182,7 @@ this.runApp = function(appobj) {
 };
 
 this.getAppStateJson = function(obj) {
-	var fname = 'getAppStateJson: ';
+	const fname = 'getAppStateJson: ';
 
 	if (skky.isNullOrUndefined(obj))
 		return fname + 'empty object passed in.';
@@ -190,9 +191,9 @@ this.getAppStateJson = function(obj) {
 	else if (skky.isNullOrUndefined(obj.apptype))
 		return fname + 'no application type.';
 
-	for(var iter in (this.apps || [])) {
+	for(const iter in (this.apps || [])) {
 		try {
-			var gp = this.apps[iter];
+			const gp = this.apps[iter];
 			if (obj.appid == gp.appinfo.appid) {
 				switch (gp.appinfo.apptype) {
 					case constants.APPID_ColorPickerRgb:
@@ -205,7 +206,7 @@ this.getAppStateJson = function(obj) {
 
 					case constants.APPID_Thermometer:
 						if (skky.hasData(gp.appinfo.fileid)) {
-							var temp = readTemp(gp.appinfo.fileid);
+							const temp = readTemp(gp.appinfo.fileid);
 							if (temp != -1) {
 								return {
 									appid: obj.appid,
@@ -220,8 +221,6 @@ this.getAppStateJson = function(obj) {
 						else {
 							return 'Invalid fileid: ' + skky.nonNull(gp.appinfo.fileid) + '.';
 						}
-
-						break;
 				}
 			}
 		}
@@ -234,15 +233,15 @@ this.getAppStateJson = function(obj) {
 };
 
 this.getStateJsonFromAll = function() {
-	var fname = 'getStateJsonFromAll: ';
+	const fname = 'getStateJsonFromAll: ';
 
-	var jos = this.getStateJson(this.gpios);
+	const jos = this.getStateJson(this.gpios);
 	
-	for(var iter in (this.apps || [])) {
+	for(const iter in (this.apps || [])) {
 		try {
-			var gp = this.apps[iter];
+			const gp = this.apps[iter];
 
-			var jo = {
+			const jo = {
 				appid: gp.appinfo.appid,
 				apptype: gp.appinfo.apptype,
 			};
@@ -256,7 +255,7 @@ this.getStateJsonFromAll = function() {
 					break;
 				case constants.APPID_Thermometer:
 					if (skky.hasData(gp.appinfo.fileid)) {
-						var temp = readTemp(gp.appinfo.fileid);
+						const temp = readTemp(gp.appinfo.fileid);
 						if (temp != -1) {
 							jo.state = temp;
 							
@@ -283,8 +282,8 @@ this.getStateJsonFromAll = function() {
 
 this.getStateJsonFromId = function(gpioid) {
 	const fname = 'getStateJsonFromId: ';
-	var gp = null;
-	var objretarr = [];
+	let gp = null;
+	let objretarr = [];
 
 	try {
 		gp = this.findGpio(gpioid);
@@ -293,7 +292,7 @@ this.getStateJsonFromId = function(gpioid) {
 	}
 	catch(ex) {
 		//console.log('getState error');
-		var errret = iot.getWithError(fname + ex.message + '. getState Exception caught on GPIO pin ' + gpioid + '.');
+		const errret = iot.getWithError(fname + ex.message + '. getState Exception caught on GPIO pin ' + gpioid + '.');
 		objretarr.push(errret);
 	}
 
@@ -307,18 +306,18 @@ this.getStateJsonFromId = function(gpioid) {
 
 this.getStateJson = function(gpios) {
 	const fname = 'getStateJson: ';
-	var objretarr = [];
+	const objretarr = [];
 
 	try {
 		if(Object.prototype.toString.call(gpios) === '[object Array]') {
-			for (var i = 0, len = gpios.length; i < len; i++) {
+			for (let i = 0, len = gpios.length; i < len; i++) {
 				try {
 					objretarr.push(gpios[i].getHwStateJson());
 				}
 				catch(exinner) {
 					//console.log('getStateJson error');
 					console.error(exinner);
-					var errret = iot.getWithError(fname + ' Exception inner: ' + exinner.message);
+					const errret = iot.getWithError(fname + ' Exception inner: ' + exinner.message);
 					objretarr.push(errret);
 				}
 			}
@@ -329,7 +328,7 @@ this.getStateJson = function(gpios) {
 	}
 	catch(ex) {
 		console.log(ex);
-		var errret = iot.getWithError(fname + ' Exception: ' + ex.message);
+		const errret = iot.getWithError(fname + ' Exception: ' + ex.message);
 		objretarr.push(errret);
 	}
 
@@ -426,8 +425,8 @@ this.sendEventsForGpios = function(gpios) {
 endfunction
  */
 this.shift8_595 = function(sdi, rclk, srclk, str, byteShiftCount, ishex, delay) {
-	var ret = iot.getBase();
-	var s = '';
+	const ret = iot.getBase();
+	let s = '';
 	if (!skky.hasData(str)) {
 		ret.addError('No data.');
 		return ret;
@@ -440,17 +439,17 @@ this.shift8_595 = function(sdi, rclk, srclk, str, byteShiftCount, ishex, delay) 
 		delay *= 1000;	// Convert from milliseconds to microseconds.
 	console.log('Running Shift8_595 app with ' + str + ', ishex: ' + ishex + ', delay: ' + delay + ' milliseconds on SDI: ' + sdi + ', RCLK: ' + rclk + ', SRCLK: ' + srclk + ', byteShiftCount: ' + byteShiftCount + '.');
 
-	var gsdi = this.findGpio(sdi);
+	const gsdi = this.findGpio(sdi);
 	if (skky.isNullOrUndefined(gsdi)) {
 		ret.addError('SDI is invalid.');
 		return ret;
 	}
-	var grclk = this.findGpio(rclk);
+	const grclk = this.findGpio(rclk);
 	if (skky.isNullOrUndefined(grclk)) {
 		ret.addError('RCLK is invalid.');
 		return ret;
 	}
-	var gsrclk = this.findGpio(srclk);
+	const gsrclk = this.findGpio(srclk);
 	if (skky.isNullOrUndefined(gsrclk)) {
 		ret.addError('SRCLK is invalid.');
 		return ret;
@@ -458,10 +457,10 @@ this.shift8_595 = function(sdi, rclk, srclk, str, byteShiftCount, ishex, delay) 
 	
 	byteShiftCount = (byteShiftCount || 1);
 	
-	var len = str.length;
-	var i = 0, j = 0;
+	const len = str.length;
+	let i = 0, j = 0;
 	//var s = '';
-	var ch = [];
+	let ch = [];
 	ch.push(0); ch.push(0); ch.push(0); ch.push(0);
 	this.shift8_595raw(gsdi, grclk, gsrclk, ch);
 	// Hex is in two-byte increments.
@@ -476,7 +475,7 @@ this.shift8_595 = function(sdi, rclk, srclk, str, byteShiftCount, ishex, delay) 
 			}
 
 			if (i > 0)
-				sleep.usleep(delay);
+				skky.usleep(delay);
 
 			while (ch.length < byteShiftCount) {
 				ch.push(0);
@@ -489,7 +488,7 @@ this.shift8_595 = function(sdi, rclk, srclk, str, byteShiftCount, ishex, delay) 
 	else {
 		for(i = 0; i < len; i += byteShiftCount) {
 			if (byteShiftCount == 1) {
-				s = this.shift8_595raw(gsdi, grclk, gsrclk, s.substring(i, i + 1));
+				s = this.shift8_595raw(gsdi, grclk, gsrclk, str.substring(i, i + 1));
 				if (skky.hasData(s))
 					ret.addError(s);
 			}
@@ -500,7 +499,7 @@ this.shift8_595 = function(sdi, rclk, srclk, str, byteShiftCount, ishex, delay) 
 				}
 
 				if (i > 0)
-					sleep.usleep(delay);
+					skky.usleep(delay);
 						
 				while (ch.length < byteShiftCount) {
 					ch.push(0);
@@ -525,18 +524,18 @@ this.shift8_595raw = function(gsdi, grclk, gsrclk, ch) {
 
 	const mask = [1, 2, 4, 8, 0x10, 0x20, 0x40, 0x80];
 //	const mask = [0x80, 0x40, 0x20, 0x10, 8, 4, 2, 1];
-	var ctr = 0;
+	let ctr = 0;
 	while(true) {
-		var c = skky.getObject(ch, ctr);
+		const c = skky.getObject(ch, ctr);
 		if (null === c)
 			break;
 console.log('writing: ' + c);
-		for(var i = 0; i < 8; ++i) {
-			var bit = c & mask[i];
+		for(let i = 0; i < 8; ++i) {
+			const bit = c & mask[i];
 	console.log('bit: ' + bit);
 			gsdi.setHwState(bit ? 1 : 0);
 			gsrclk.on();
-			sleep.usleep(2);
+			skky.usleep(2);
 			gsrclk.off();
 		}
 		
@@ -544,7 +543,7 @@ console.log('writing: ' + c);
 	}
 
 	grclk.on();
-	sleep.usleep(1);
+	skky.usleep(1);
 	grclk.off();
 	
 	gsdi.setHwState(0);
@@ -552,23 +551,23 @@ console.log('writing: ' + c);
 };
 
 this.appLightMeter = function(gpioid) {
-	var ret = iot.getBase();
+	const ret = iot.getBase();
 
-	var ggpio = this.findGpio(gpioid);
+	const ggpio = this.findGpio(gpioid);
 	if (skky.isNullOrUndefined(ggpio)) {
 		ret.addError('Light Meter GPIO pin is invalid.');
 		return ret;
 	}
 	
-	var measurement = 0;
+	let measurement = 0;
 	ggpio.setAsOutput();
 	ggpio.turnOff();
-	sleep.usleep(1000000);
+	skky.usleep(1000000);
 	ggpio.setAsInput();
-	var dstart = new Date();
+	const dstart = new Date();
 	while (1) {
-		var read = ggpio.readRaw();
-		if (read > 0 || ((Date.now() - dstart) < 600)) {
+		const read = ggpio.readRaw();
+		if (read > 0 || (Date.now() - dstart) >= 600) {
 			break;
 		}
 		
@@ -582,14 +581,14 @@ this.appLightMeter = function(gpioid) {
 function readTemp(fileid) {
 	//var fname = 'readTemp: ';
 
-	var buffer = fs.readFileSync('/sys/bus/w1/devices/' + fileid + '/w1_slave');
+	const buffer = fs.readFileSync('/sys/bus/w1/devices/' + fileid + '/w1_slave');
 	if (skky.hasData(buffer)) {
 		// Example w1_slave file
 		//6f 01 4b 46 7f ff 0c 10 ee : crc=ee YES
 		//6f 01 4b 46 7f ff 0c 10 ee t=22937
 
 		// Read data from file (using fast node ASCII encoding).
-		var data = buffer.toString('ascii').split(" "); // Split by space
+		const data = buffer.toString('ascii').split(" "); // Split by space
 		if (skky.hasData(data, 1)) {
 			// Extract temperature from string and divide by 1000 to give celsius
 			return parseFloat(data[data.length-1].split("=")[1]);

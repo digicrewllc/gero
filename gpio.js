@@ -1,14 +1,15 @@
-const sleep = require('sleep');
-var config = require('./config.all.json');
-var vendorGpio = null;
+'use strict';
+
+const config = require('./config.all.json');
+let vendorGpio = null;
 if (config.osInfo.isArduino)
 	vendorGpio = require('./gpio-arduino');
 else if (config.osInfo.isRaspberryPi)
 	vendorGpio = require('./gpio-raspbian');
 else if (config.osInfo.isLinux)
 	vendorGpio = require('./gpio-linux');
-var iot = require('./iot');
-var gero = require('./gero');
+const iot = require('./iot');
+const gero = require('./gero');
 const skky = require('./skky');
 
 const CONST_GpioTypeLed = 1;
@@ -40,16 +41,16 @@ function gpio(jo) {
 }
 
 gpio.prototype.init = function() {
-	var fname = 'gpio.init: ';
-	var self = this;
+	const fname = 'gpio.init: ';
+	const self = this;
 	switch(this.getTypeId()) {
 		case CONST_GpioTypeButton:
 			console.log(fname + 'Setting button interrupt handler for ' + this.name + ' on pin ' + this.pin + '.');
 			this.vendorHw = vendorGpio.createButtonHandler(this.pin, function() {
-				var gpiosToSend = [];
+				const gpiosToSend = [];
 				gpiosToSend.push(self);
 				
-				var value = self.getHwState();
+				const value = self.getHwState();
 				console.log('GpioTypeButton: GPIO(' + self.id + ') ' + self.name + ': callback value: ' + value);
 
 				gero.sendEventsForGpios(gpiosToSend);
@@ -116,7 +117,7 @@ gpio.prototype.hasLogicalState = function() {
 gpio.prototype.getHwStateJson = function() {
     this.getHwState();
 
-	var state = (this.hasLogicalState() ? iot.getLogicalState(this.vstate, this.isActiveLow, this.minValue, this.maxValue) : this.state);
+	const state = (this.hasLogicalState() ? iot.getLogicalState(this.vstate, this.isActiveLow, this.minValue, this.maxValue) : this.state);
 	//console.log('getHwStateJson: state: ' + state + ', this.state: ' + this.state + ', vstate: ' + this.vstate + ', minValue: ' + this.minValue + ', maxValue: ' + this.maxValue + ', isActiveLow: ' + this.isActiveLow);
 	return {
 		gpioid: this.id,
@@ -129,7 +130,7 @@ gpio.prototype.getHwStateJson = function() {
 };
 
 gpio.prototype.getHwState = function() {
-	var fname = 'getHwState: ';
+	const fname = 'getHwState: ';
 
 	switch(this.getTypeId()) {
 		case CONST_GpioTypeButton:
@@ -160,9 +161,9 @@ gpio.prototype.getHwState = function() {
 };
 
 gpio.prototype.setHwState = function(state, isVoltageState) {
-	var fname = 'gpio.setHwState: ';
+	const fname = 'gpio.setHwState: ';
 
-	var vstate = 0;
+	let vstate = 0;
 	
 	switch(this.getTypeId()) {
 		case CONST_GpioTypeLed:
@@ -181,7 +182,7 @@ gpio.prototype.setHwState = function(state, isVoltageState) {
 			break;
 
 		default:
-			throw fname + 'This GPIO ' + this.name + ' (' + this.id + ') on pin ' + this.pin + ' of type ' + this.getTypeName() + ' does not support setting the hardware state.';
+			throw new Error(fname + 'This GPIO ' + this.name + ' (' + this.id + ') on pin ' + this.pin + ' of type ' + this.getTypeName() + ' does not support setting the hardware state.');
 	}
 };
 
@@ -199,7 +200,7 @@ gpio.prototype.setAsOutput = function() {
 	this.vendorHw.setAsOutput();
 };
 gpio.prototype.readRaw = function() {
-	this.vendorHw.read();
+	return this.vendorHw.read();
 };
 gpio.prototype.turnOff = function() {
 	this.vendorHw.write(0);
@@ -209,15 +210,15 @@ gpio.prototype.turnOn = function() {
 };
 
 gpio.prototype.morseCode = function(mcstr) {
-    var _baseTime = 128000, //micro seconds
+    const _baseTime = 128000, //micro seconds
     sleepTime = _baseTime, 
     btwCodes = _baseTime * 2,
     btwLetters = _baseTime * 4,
     btwWords = _baseTime * 8;
 	//console.log('morse code: ' + mcstr);
-    var text = (mcstr ? mcstr : '').toLowerCase();
+    const text = (mcstr ? mcstr : '').toLowerCase();
      
-    var MorseCode = {
+    const MorseCode = {
        pattern: {
           'a': '._',
           'b': '_...',
@@ -264,30 +265,30 @@ gpio.prototype.morseCode = function(mcstr) {
        }
     };
      
-    var _t = text.split('');
+    const _t = text.split('');
      
-    for(var i = 0; i < _t.length; i++) {
-       var _l = _t[i];
+    for(let i = 0; i < _t.length; i++) {
+       const _l = _t[i];
      
        if(_l == ' ') { // if the char is a space 
-          sleep.usleep(btwWords);
+          skky.usleep(btwWords);
        }
        else {
-          var _c = MorseCode.pattern[_l].split('');
-          sleep.usleep(btwLetters);
+          const _c = MorseCode.pattern[_l].split('');
+          skky.usleep(btwLetters);
           console.log('Letter Starts >> ', _l, ' is ');
-          for(var j = 0; j < _c.length; j++) {
+          for(let j = 0; j < _c.length; j++) {
              console.log(_c[j]);
              this.on();
              if(_c[j] == '.') {
-                sleep.usleep(sleepTime);
+                skky.usleep(sleepTime);
                 this.off();
-                sleep.usleep(btwCodes);
+                skky.usleep(btwCodes);
              }
              else {
-                sleep.usleep(sleepTime * 3);
+                skky.usleep(sleepTime * 3);
                 this.off();
-                sleep.usleep(btwCodes);
+                skky.usleep(btwCodes);
              }
           }
           console.log();

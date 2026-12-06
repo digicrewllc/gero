@@ -1,10 +1,15 @@
 [Unit]
-Description=Geroix Gero app
+Description=Geroix Gero edge agent
+Wants=network-online.target
+After=network-online.target bluetooth.target
 
 [Service]
-ExecStart=/opt/geroix/gero/start.sh
-StandardOutput=null
+Type=simple
+WorkingDirectory=/opt/geroix/gero
+ExecStart=/usr/bin/env node index.js
+Environment=NODE_ENV=production
+Restart=on-failure
+RestartSec=10
 
 [Install]
 WantedBy=multi-user.target
-Alias=gero.service

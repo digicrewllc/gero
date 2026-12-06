@@ -1,22 +1,23 @@
-var util = require('util');
-var app = require('./index');
-var bleno = require('bleno');
+'use strict';
+
+const util = require('util');
+const app = require('./index');
+const bleno = require('@abandonware/bleno');
 const skky = require('./skky');
-const sleep = require('sleep');
 const zlib = require('zlib'); 
 
-var BlenoPrimaryService = bleno.PrimaryService;
-var BlenoCharacteristic = bleno.Characteristic;
-var BlenoDescriptor = bleno.Descriptor;
-var serverConnection = null;
-var waitingForResponse = false;
+const BlenoPrimaryService = bleno.PrimaryService;
+const BlenoCharacteristic = bleno.Characteristic;
+const BlenoDescriptor = bleno.Descriptor;
+const serverConnection = null;
+const waitingForResponse = false;
 
 const CONST_DataChunkSize = 512;
 const CONST_GeroInitTimeoutInMs = 60000;
 
 console.log('bleno-gero starting...');
 
-var serviceInfo = {
+const serviceInfo = {
 	serviceName: 'Geroix',
 	geroid: 0,
 	
@@ -32,26 +33,26 @@ var serviceInfo = {
 	}
 };
 
-var GeroCommandCharacteristic = function() {
+const GeroCommandCharacteristic = function() {
 	GeroCommandCharacteristic.super_.call(this, {
 		uuid: serviceInfo.geroCommandCharacteristicUuid,
 		properties: ['write'],
 		value: null
 	});
 	
-	this._value = new Buffer('{"gpioid":45,"state":0}'); 
+	this._value = Buffer.from('{"gpioid":45,"state":0}'); 
 	this._updateValueCallback = null;
 };
 
 util.inherits(GeroCommandCharacteristic, BlenoCharacteristic);
 
 GeroCommandCharacteristic.prototype.onReadRequest = function(offset, callback) {
-	var fname = 'GeroCommandCharacteristic-onReadRequest: ';
+	const fname = 'GeroCommandCharacteristic-onReadRequest: ';
  
 	console.log(fname);
-	var result = this.RESULT_SUCCESS;
-	var json = JSON.stringify(app.gpioGetStateJsonFromAll());
-	var data = new Buffer(json);
+	let result = this.RESULT_SUCCESS;
+	const json = JSON.stringify(app.gpioGetStateJsonFromAll());
+	let data = Buffer.from(json);
 	
 	if (offset > data.length) {
 		result = this.RESULT_INVALID_OFFSET;
@@ -67,12 +68,12 @@ GeroCommandCharacteristic.prototype.onReadRequest = function(offset, callback) {
 };
 
 GeroCommandCharacteristic.prototype.onWriteRequest = function(data, offset, withoutResponse, callback) {
-	var fname = 'GeroCommandCharacteristic-onWriteRequest: ';
+	const fname = 'GeroCommandCharacteristic-onWriteRequest: ';
 
 	this._value = data;
 	console.log(fname + 'value = ' + this._value.toString());
 //	var iotret = app.processCommands(JSON.parse('{"geroid":13,"cmd":[{"obj":['+this._value+'],"code":2,"id":14051,"ts":1473400319339}],"id":14052,"ts":1473400319339}'));
-	var iotret = app.gpioSetState(this._value.toString());
+	const iotret = app.gpioSetState(this._value.toString());
 
 	if (this._updateValueCallback) {
 		console.log(fname + 'notifying');
@@ -83,19 +84,19 @@ GeroCommandCharacteristic.prototype.onWriteRequest = function(data, offset, with
 };
 
 
-var GeroInitCharacteristic = function() {
+const GeroInitCharacteristic = function() {
 	GeroInitCharacteristic.super_.call(this, {
 		uuid: serviceInfo.geroInitCharacteristicUuid,
 		properties: ['read', 'write'],
 		value: null
 	});
 
-	this._value = new Buffer(0);
+	this._value = Buffer.alloc(0);
 
 	this._updateValueCallback = null;
 	
 	this.curSequenceNumber = 0;
-	this.initBuffer = new Buffer(0);
+	this.initBuffer = Buffer.alloc(0);
 	this.initBufferLength = 0;
 	this.lastSentTime = 0;
 };
@@ -103,16 +104,16 @@ var GeroInitCharacteristic = function() {
 util.inherits(GeroInitCharacteristic, BlenoCharacteristic);
 
 GeroInitCharacteristic.prototype.onReadRequest = function(offset, callback) {
-	var fname = 'GeroInitCharacteristics-onReadRequest: ';
+	const fname = 'GeroInitCharacteristics-onReadRequest: ';
 	
+	let result = this.RESULT_SUCCESS;
+	let data = null;
+
 	try {
 		console.log(fname + 'sequence: ' + this.curSequenceNumber + ', buffer length: ' + this.initBufferLength + ', offset: ' + offset + ', last rx time: ' + this.lastSentTime + '.');
 
-		var result = this.RESULT_SUCCESS;
-		var data = null;
-
 		//var json = JSON.stringify(app.gpioGetAllIds());
-		var prevTime = this.lastSentTime;
+		const prevTime = this.lastSentTime;
 		this.lastSentTime = (new Date()).getTime();
 		if (null == this.initBuffer
 				|| ((this.lastSentTime - prevTime) > CONST_GeroInitTimeoutInMs)) {
@@ -120,15 +121,15 @@ GeroInitCharacteristic.prototype.onReadRequest = function(offset, callback) {
 			
 			this.curSequenceNumber = 0;
 			this.initBufferLength = 0;
-			this.initBuffer = new Buffer(app.geroGetInitString());
+			this.initBuffer = Buffer.from(app.geroGetInitString());
 			if (null != this.initBuffer)
 				this.initBufferLength = this.initBuffer.length;
 		}
 	
 		if (!offset) {
-			var startOffset = this.curSequenceNumber * CONST_DataChunkSize;
+			const startOffset = this.curSequenceNumber * CONST_DataChunkSize;
 			if (startOffset >= this.initBufferLength) {
-				this._value = new Buffer(0);
+				this._value = Buffer.alloc(0);
 				this.initBuffer = null;
 			}
 			else {
@@ -158,12 +159,12 @@ GeroInitCharacteristic.prototype.onReadRequest = function(offset, callback) {
 };
 
 GeroInitCharacteristic.prototype.onWriteRequest = function(data, offset, withoutResponse, callback) {
-	var fname = 'GeroInitCharacteristics-onWriteRequest: ';
+	const fname = 'GeroInitCharacteristics-onWriteRequest: ';
 
 	this._value = data;
 	console.log(fname + 'value = ' + this._value.toString());
 //	var iotret = app.processCommands(JSON.parse('{"geroid":13,"cmd":[{"obj":['+this._value+'],"code":2,"id":14051,"ts":1473400319339}],"id":14052,"ts":1473400319339}'));
-	var iotret = app.gpioSetState(this._value.toString());
+	const iotret = app.gpioSetState(this._value.toString());
    
 	if (this._updateValueCallback) {
 		console.log(fname + ' notifying');
@@ -174,14 +175,14 @@ GeroInitCharacteristic.prototype.onWriteRequest = function(data, offset, without
 };
 
 
-var GeroGetStateCharacteristic = function() {
+const GeroGetStateCharacteristic = function() {
 	GeroGetStateCharacteristic.super_.call(this, {
 		uuid: serviceInfo.geroGetStateCharacteristicUuid,
 		properties: ['read', 'write'],
 		value: null
 	});
 
-	this._value = new Buffer(0);
+	this._value = Buffer.alloc(0);
 
 	this._updateValueCallback = null;
 	
@@ -191,19 +192,19 @@ var GeroGetStateCharacteristic = function() {
 util.inherits(GeroGetStateCharacteristic, BlenoCharacteristic);
 
 GeroGetStateCharacteristic.prototype.onReadRequest = function(offset, callback) {
-	var fname = 'GeroGetStateCharacteristics-onReadRequest: ';
+	const fname = 'GeroGetStateCharacteristics-onReadRequest: ';
 	
+	let result = this.RESULT_SUCCESS;
+	let data = null;
+
 	try {
 		console.log(fname + 'offset: ' + offset + ', last rx time: ' + this.lastSentTime + '.');
 
-		var result = this.RESULT_SUCCESS;
-		var data = null;
-
-		var prevTime = this.lastSentTime;
+		const prevTime = this.lastSentTime;
 		this.lastSentTime = (new Date()).getTime();
 	
 		if (!offset) {
-			this._value = new Buffer(app.gpioGetStateJsonFromAll());
+			this._value = Buffer.from(app.gpioGetStateJsonFromAll());
 		}
 		
 		if (offset > this._value.length) {
@@ -223,12 +224,12 @@ GeroGetStateCharacteristic.prototype.onReadRequest = function(offset, callback) 
 };
 
 GeroGetStateCharacteristic.prototype.onWriteRequest = function(data, offset, withoutResponse, callback) {
-	var fname = 'GeroGetStateCharacteristics-onWriteRequest: ';
+	const fname = 'GeroGetStateCharacteristics-onWriteRequest: ';
 
 	this._value = data;
 	console.log(fname + 'value = ' + this._value.toString());
 //	var iotret = app.processCommands(JSON.parse('{"geroid":13,"cmd":[{"obj":['+this._value+'],"code":2,"id":14051,"ts":1473400319339}],"id":14052,"ts":1473400319339}'));
-	var iotret = app.gpioGetStateJsonFromAll();
+	const iotret = app.gpioGetStateJsonFromAll();
    
 	if (this._updateValueCallback) {
 		console.log(fname + ' notifying');
@@ -254,7 +255,7 @@ function GeroixService() {
 util.inherits(GeroixService, BlenoPrimaryService);
 
 bleno.on('stateChange', function (state) {
-	var fname = 'bleno-gero: ';
+	const fname = 'bleno-gero: ';
     console.log(fname + 'on -> stateChange: ' + state + ', address = ' + bleno.address);
 
     if (state === 'poweredOn') {
@@ -266,30 +267,30 @@ bleno.on('stateChange', function (state) {
 
 // Linux only events /////////////////
 bleno.on('accept', function (clientAddress) {
-	var fname = 'bleno-gero: ';
+	const fname = 'bleno-gero: ';
     console.log(fname + 'on -> accept, client: ' + clientAddress);
 
     bleno.updateRssi();
 });
 
 bleno.on('disconnect', function (clientAddress) {
-	var fname = 'bleno-gero: ';
+	const fname = 'bleno-gero: ';
     console.log(fname + 'on -> disconnect, client: ' + clientAddress);
 });
 
 bleno.on('rssiUpdate', function (rssi) {
-	var fname = 'bleno-gero: ';
+	const fname = 'bleno-gero: ';
     console.log(fname + 'on -> rssiUpdate: ' + rssi);
 });
 //////////////////////////////////////
 
 bleno.on('mtuChange', function (mtu) {
-	var fname = 'bleno-gero: ';
+	const fname = 'bleno-gero: ';
     console.log(fname + 'on -> mtuChange: ' + mtu);
 });
 
 bleno.on('advertisingStart', function (error) {
-	var fname = 'bleno-gero: ';
+	const fname = 'bleno-gero: ';
     console.log(fname + 'on -> advertisingStart: ' + (error ? 'error ' + error : 'success'));
 
     if (!error) {
@@ -300,12 +301,12 @@ bleno.on('advertisingStart', function (error) {
 });
 
 bleno.on('advertisingStop', function () {
-	var fname = 'bleno-gero: ';
+	const fname = 'bleno-gero: ';
     console.log(fname + 'on -> advertisingStop');
 });
 
 bleno.on('servicesSet', function (error) {
-	var fname = 'bleno-gero: ';
+	const fname = 'bleno-gero: ';
     console.log(fname + 'on -> servicesSet: ' + (error ? 'error ' + error : 'success'));
 });
 

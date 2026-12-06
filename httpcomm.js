@@ -1,7 +1,7 @@
-const sleep = require('sleep');
+'use strict';
+
 const util = require('util');
 const http = require('http');
-const url = require('url');
 const constants = require('./constants');
 const skky = require('./skky');
 const iot = require('./iot');
@@ -13,14 +13,14 @@ this.servers = {};
 this.createServer = function(endpoint, appid, apptype) {
 	const fname = 'createServer: ';
 
-	var urlParsed = new url.parse(endpoint);
-	var state = 0;
+	const urlParsed = new URL(endpoint);
+	let state = 0;
 	
 	console.log(fname + 'Attempting to create server at ' + endpoint + '.');
 	console.log(fname + 'URL parsed hostname: ' + urlParsed.hostname + ', port: ' + urlParsed.port + ', path: ' + urlParsed.pathname + ', appid: ' + appid + ', apptype: ' + apptype + '.');
 
-	for(var key in this.servers) {
-		if (key == port) {
+	for(const key in this.servers) {
+		if (key == endpoint) {
 			console.log(fname + key + ' already listening. Not creating a new server');
 			return this.servers[key];
 		}
@@ -67,7 +67,7 @@ this.createServer = function(endpoint, appid, apptype) {
 					req.connection.destroy();
 					break;
 			}
-		}).listen(urlParsed.port, urlParsed.hostname);
+		}).listen(Number(urlParsed.port) || 0, urlParsed.hostname);
 	
 		console.log(fname + 'HTTP server started on ' + endpoint + '. There are currently ' + Object.keys(this.servers).length + ' HTTP servers actively listening for commands.');
 		return this.servers[endpoint];
@@ -80,7 +80,7 @@ this.createServer = function(endpoint, appid, apptype) {
 };
 
 this.closeAll = function() {
-	for(var key in this.servers) {
+	for (const key in this.servers) {
 		this.servers[key].close(function() {
 			console.log('Server at ' + key + ' closed.');
 		});

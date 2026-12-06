@@ -23,9 +23,12 @@
 
 ## Requirements
 
-- Node.js (v6 or later recommended)
+- Node.js 22 or later (see `.nvmrc`)
 - Linux-based OS (Raspberry Pi OS, Raspbian, Fedora, or Intel Edison)
-- npm packages: `websocket`, `sleep`, and optionally `bleno` (BLE) and the appropriate GPIO library for your platform
+- Hardware packages are installed as optional dependencies, so `npm install` keeps going if one fails to build on your board:
+  - `@abandonware/bleno` and `@abandonware/noble`: BLE (maintained forks of `bleno`/`noble`)
+  - `wiring-pi`: Raspberry Pi GPIO. It is no longer maintained and may not build on current Node versions.
+  - `mraa`: Intel Edison GPIO
 
 ---
 
@@ -40,7 +43,13 @@ npm install
 
 ### Configure
 
-Edit `config.json` with your device settings:
+Copy the example config and add your device settings:
+
+```bash
+cp config.example.json config.json
+```
+
+`config.json` and the generated `config.all.json` are git-ignored because they hold the device's gero key.
 
 ```json
 {
@@ -65,15 +74,24 @@ Edit `config.json` with your device settings:
 ### Manual
 
 ```bash
-node index.js
+npm start
+```
+
+### Development
+
+```bash
+npm install          # add --omit=optional on machines without GPIO/BLE hardware
+npm run lint
+npm test
 ```
 
 ### Auto-start with systemd (Raspberry Pi / Fedora)
 
 ```bash
 sudo cp gero.service /etc/systemd/system/
-sudo systemctl enable gero
-sudo systemctl start gero
+sudo systemctl daemon-reload
+sudo systemctl enable --now gero
+journalctl -u gero -f   # follow the logs
 ```
 
 ### Auto-start with SysV init (older Raspbian)
@@ -104,11 +122,19 @@ sudo /etc/init.d/gero start
 | `iot.js` | IoT message envelope helpers |
 | `constants.js` | Command codes and application IDs |
 | `skky.js` | General-purpose utilities |
-| `config.json` | Safe-mode configuration (read on startup) |
-| `config.all.json` | Full runtime configuration (written by the agent) |
+| `config.example.json` | Template for `config.json` |
+| `config.json` | Safe-mode configuration (read on startup; git-ignored) |
+| `config.all.json` | Full runtime configuration (written by the agent; git-ignored) |
+| `test/` | Unit tests (`node --test`) |
 | `gero.service` | systemd unit file |
 | `gero-init-pi` | SysV init script |
-| `start.sh` | Startup helper (sets `NODE_PATH`, delays 30 s, runs `node index.js`) |
+| `start.sh` | Startup helper for the SysV script (sets `NODE_PATH`, delays 30 s, runs `node index.js`) |
+
+---
+
+## Security note
+
+The `SystemCommand` application (`APPID_SystemCommand`) runs any shell command the Geroix server sends, with the agent's privileges. Only point `mainServerUrl` at a server you trust.
 
 ---
 

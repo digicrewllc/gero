@@ -1,0 +1,35 @@
+{
+  "name": "gero",
+  "version": "1.1.0",
+  "description": "Edge-device agent for the Geroix IoT platform (GPIO, BLE, WebSocket).",
+  "main": "index.js",
+  "private": true,
+  "license": "BSD-2-Clause",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/digicrewllc/gero.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "websocket": "^1.0.35"
+  },
+  "optionalDependencies": {
+    "@abandonware/bleno": "^0.6.2",
+    "@abandonware/noble": "^1.9.2-26",
+    "mraa": "^1.9.0",
+    "wiring-pi": "^2.2.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0"
+  }
+}
