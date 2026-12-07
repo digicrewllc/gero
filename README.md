@@ -151,6 +151,8 @@ sudo /etc/init.d/gero start
 | `gpio-arduino.js` | Arduino Edison GPIO driver |
 | `gpio-linux.js` | No-op GPIO driver for platforms without supported GPIO |
 | `wscomm.js` | WebSocket connection manager (reconnect, keep-alive, command routing) |
+| `policy.js` | Local security policy (`bluetoothEnabled`, `allowSystemCommands`) |
+| `shift595.js` | Byte encoding for the 74HC595 shift-register app |
 | `httpcomm.js` | Local HTTP server for sensor data ingestion |
 | `bleno-gero.js` | BLE advertisement / GATT service via Bleno |
 | `bluegiga.js` | BlueGiga BLE serial driver (RGB light control) |
