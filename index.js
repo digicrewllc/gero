@@ -502,7 +502,9 @@ function updateLocalConfig(jo, configObj, filename, checkGero) {
 			}
 
 			if (dirty && skky.hasData(jo.mainServerUrl)) {
-				const filesize = saveJsonToFileSync(jo, filename);
+				// Save the merged config, not the server's object, so local-only
+				// settings (gpioReservedPins, gpioNumbering, ...) survive.
+				const filesize = saveJsonToFileSync(configObj, filename);
 				console.log(fname + 'Writing ' + filesize + ' bytes to ' + filename + '.');
 				if (filesize > 100)
 					return true;
