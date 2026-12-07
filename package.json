@@ -1,6 +1,6 @@
 {
   "name": "gero",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "Edge-device agent for the Geroix IoT platform (GPIO, BLE, WebSocket).",
   "main": "index.js",
   "private": true,

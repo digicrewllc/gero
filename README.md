@@ -2,6 +2,8 @@
 
 **Gero** is the edge-device Node.js agent for the [Geroix](https://iot.geroix.com) IoT platform. It runs on embedded Linux boards (Raspberry Pi, Arduino Edison, Fedora-based SBCs) and connects them to the Geroix cloud over a persistent WebSocket, allowing remote monitoring and control of GPIO pins and application peripherals.
 
+> **Upgrading from 1.x?** Version 2.0.0 has breaking changes. Read the upgrade steps in [CHANGELOG.md](CHANGELOG.md#upgrading-from-1x) before you pull.
+
 ---
 
 ## Features
