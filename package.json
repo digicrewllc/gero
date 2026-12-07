@@ -19,7 +19,7 @@
     "test": "node --test 'test/*.test.js'"
   },
   "dependencies": {
-    "websocket": "^1.0.35"
+    "ws": "^8.23.1"
   },
   "optionalDependencies": {
     "@abandonware/bleno": "^0.6.2",
