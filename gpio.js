@@ -1,6 +1,7 @@
 'use strict';
 
-const config = require('./config.all.json');
+const constants = require('./constants');
+const config = require(constants.ConfigFilename);
 
 // Pick the GPIO backend for this board. On a Raspberry Pi, prefer libgpiod
 // (every model, including the Pi 5) and fall back to the legacy wiring-pi backend.

@@ -49,7 +49,7 @@ The agent claims GPIO lines exclusively, and so do libraries such as `lgpio`/`gp
 
 A reserved pin in the server configuration is skipped and logged; the other pins are configured normally.
 
-The GPIO backend needs only membership in the `gpio` group, not root. The BLE service (bleno) needs raw HCI access: run as root (the systemd unit's default) or grant the capability with `sudo setcap cap_net_raw+eip $(readlink -f $(which node))`.
+The GPIO backend needs only membership in the `gpio` group, not root. The BLE service (bleno) needs raw HCI access (`CAP_NET_RAW`); the systemd unit leaves it out unless you enable it (see below).
 
 ---
 
@@ -70,7 +70,7 @@ Copy the example config and add your device settings:
 cp config.example.json config.json
 ```
 
-`config.json` and the generated `config.all.json` are git-ignored because they hold the device's gero key.
+The agent reads and writes its config files in the directory named by the `GERO_CONFIG_DIR` environment variable, or in its own directory when that is not set. The systemd unit uses `/var/lib/gero` (see below). `config.json` and the generated `config.all.json` are git-ignored because they hold the device's gero key.
 
 ```json
 {
@@ -90,6 +90,8 @@ cp config.example.json config.json
 | `gpioNumbering` | Optional. `wiringpi` (default, matches configurations made for the old wiring-pi backend) or `bcm` |
 | `gpioChip` | Optional. GPIO chip number. Detected automatically from the line named `GPIO17`; falls back to `0` |
 | `gpioReservedPins` | Optional. BCM GPIO numbers the agent must never claim, such as pins used by a HAT or other software. Always BCM, whatever `gpioNumbering` is |
+| `bluetoothEnabled` | Optional, default `true`. Set to `false` to skip the BLE service and BlueGiga RGB control entirely |
+| `allowSystemCommands` | Optional, default off. `true` lets the server run any shell command; an array allows only those exact command strings. See [Security note](#security-note) |
 
 ---
 
@@ -111,12 +113,22 @@ npm test
 
 ### Auto-start with systemd (Raspberry Pi / Fedora)
 
+The unit runs the agent as an unprivileged user that systemd creates (`DynamicUser`), with access to GPIO through the `gpio` group, inside a sandbox: the code directory is read-only and config lives in `/var/lib/gero`.
+
 ```bash
+sudo install -d -m 700 /var/lib/gero
+sudo install -m 600 config.example.json /var/lib/gero/config.json   # then add your gero key
 sudo cp gero.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now gero
 journalctl -u gero -f   # follow the logs
 ```
+
+On Debian 13 and later, files in `/var/lib/gero` show as owned by `nobody` outside the service; systemd maps them to the service's user while it runs.
+
+**Upgrading an install that ran as root:** move the config out of the code directory before restarting, e.g. `sudo install -d -m 700 /var/lib/gero && sudo mv /opt/geroix/gero/config.json /var/lib/gero/`, then copy the new `gero.service` and run `sudo systemctl daemon-reload`.
+
+**Bluetooth:** with `"bluetoothEnabled": true`, edit the unit as described in its comments to grant `CAP_NET_RAW`/`CAP_NET_ADMIN` and allow `AF_BLUETOOTH` sockets.
 
 ### Auto-start with SysV init (older Raspbian)
 
@@ -159,7 +171,7 @@ sudo /etc/init.d/gero start
 
 ## Security note
 
-The `SystemCommand` application (`APPID_SystemCommand`) runs any shell command the Geroix server sends, with the agent's privileges. Only point `mainServerUrl` at a server you trust.
+The `SystemCommand` application (`APPID_SystemCommand`) runs a shell command sent by the Geroix server. It is **refused unless `allowSystemCommands` is set**: `true` allows any command, an array allows only those exact strings. Allowed commands run with the agent's privileges, which under the systemd unit is an unprivileged, sandboxed user. Only point `mainServerUrl` at a server you trust.
 
 ---
 

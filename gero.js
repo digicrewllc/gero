@@ -7,6 +7,7 @@ const constants = require('./constants');
 const iot = require('./iot');
 const gpio = require('./gpio');
 const app = require('./index');
+const policy = require('./policy');
 
 const exec = require('child_process').exec;
 
@@ -24,6 +25,11 @@ function puts(error, stdout, stderr) {
 let bluegiga = null;
 
 function getBlueGiga() {
+	if (!policy.isBluetoothEnabled(app.getConfig())) {
+		console.log('BlueGiga: Bluetooth disabled by config (bluetoothEnabled: false).');
+		return null;
+	}
+
 	if(null === bluegiga) {
 		try {
 			bluegiga = require('./bluegiga');
@@ -177,10 +183,17 @@ this.runApp = function(appobj) {
 				}
 				break;
 
-			case constants.APPID_SystemCommand:
-				console.log(fname + 'running System Command: ' + appobj.syscmd);
+			case constants.APPID_SystemCommand: {
+				const check = policy.checkSystemCommand(app.getConfig(), appobj.syscmd);
+				if (!check.allowed) {
+					console.log(fname + check.reason + ' Command: ' + JSON.stringify(appobj.syscmd));
+					ret.addError(fname + check.reason);
+					break;
+				}
+				console.log(fname + 'running System Command: ' + JSON.stringify(appobj.syscmd));
 				exec(appobj.syscmd, puts);
 				break;
+			}
 
 			default:
 				ret.addError(fname + 'Attempt to run invalid Application with ID: ' + appobj.apptype + '.');

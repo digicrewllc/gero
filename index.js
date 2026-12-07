@@ -11,17 +11,10 @@ const constants = require('./constants');
 const skky = require('./skky');
 const wscomm = require('./wscomm');
 const httpcomm = require('./httpcomm');
+const policy = require('./policy');
 
 let blegero = null;
 const osinfo = {};
-
-try {
-	//const blegero = require('./blegero');
-	blegero = require('./bleno-gero');
-}
-catch(errblegro) {
-	console.log('app Bluetooth init error: ' + errblegro.message);
-}
 
 // Configuration file support.
 let config = null;
@@ -32,6 +25,19 @@ try {
 }
 catch(err) {
 	console.error(err);
+}
+console.log('Config directory: ' + constants.ConfigDir);
+
+if (policy.isBluetoothEnabled(config)) {
+	try {
+		blegero = require('./bleno-gero');
+	}
+	catch(errblegro) {
+		console.log('app Bluetooth init error: ' + errblegro.message);
+	}
+}
+else {
+	console.log('Bluetooth disabled by config (bluetoothEnabled: false).');
 }
 
 // These 3 must be declared before verifyConfigSettings();
@@ -795,6 +801,9 @@ exports.geroGetInitString = function() {
 	}
 	
 	return null;
+};
+exports.getConfig = function() {
+	return config;
 };
 exports.serverUrl = function() {
 	return getServerUrl();
