@@ -8,10 +8,47 @@ Type=simple
 WorkingDirectory=/opt/geroix/gero
 ExecStart=/usr/bin/env node index.js
 Environment=NODE_ENV=production
-# Each software-PWM pin occupies a libuv worker thread.
+# config.json and config.all.json live here; the code directory stays read-only.
+Environment=GERO_CONFIG_DIR=/var/lib/gero
+# Each software-PWM pin and button watcher occupies a libuv worker thread.
 Environment=UV_THREADPOOL_SIZE=16
 Restart=on-failure
 RestartSec=10
+
+# Run as an unprivileged user created by systemd, with GPIO access only.
+DynamicUser=yes
+SupplementaryGroups=gpio
+StateDirectory=gero
+StateDirectoryMode=0700
+
+# Sandbox.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+DevicePolicy=closed
+DeviceAllow=char-gpiochip rw
+
+# Bluetooth ("bluetoothEnabled": true in config.json) needs raw HCI access.
+# To allow it, replace the CapabilityBoundingSet and RestrictAddressFamilies
+# lines above with:
+#AmbientCapabilities=CAP_NET_RAW CAP_NET_ADMIN
+#CapabilityBoundingSet=CAP_NET_RAW CAP_NET_ADMIN
+#RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_BLUETOOTH
 
 [Install]
 WantedBy=multi-user.target

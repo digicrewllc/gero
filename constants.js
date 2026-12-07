@@ -1,5 +1,6 @@
 'use strict';
 
+const path = require('path');
 const skky = require('./skky');
 
 function define(name, value) {
@@ -11,8 +12,12 @@ function define(name, value) {
 
 define('DefaultGeroServer', 'wss://iot.geroix.com/gero.ashx');
 
-define('ConfigFilenameSafeMode', './config.json');
-define('ConfigFilename', './config.all.json');
+// Config files live in GERO_CONFIG_DIR (e.g. /var/lib/gero under systemd) so the
+// code directory can stay read-only; default to the code directory.
+const configDir = process.env.GERO_CONFIG_DIR || __dirname;
+define('ConfigDir', configDir);
+define('ConfigFilenameSafeMode', path.join(configDir, 'config.json'));
+define('ConfigFilename', path.join(configDir, 'config.all.json'));
 
 // Command Codes
 define('CMDCODE_GeroConfiguration', 1);
