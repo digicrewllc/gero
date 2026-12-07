@@ -110,3 +110,29 @@ test('omits the header without a key and survives an unreachable server', async 
 	assert.equal(dead.isConnected(), false);
 	dead.stop();
 });
+
+test('server text is logged without line breaks', async () => {
+	const { wss, url } = await startServer();
+	const manager = new WebSocketManager(() => url, () => ({ gerokey: 'k' }), null, null);
+	const lines = [];
+	const originalLog = console.log;
+	console.log = (...args) => lines.push(args.join(' '));
+	try {
+		const [socket] = await once(wss, 'connection');
+		await waitFor(() => manager.isConnected());
+		const reply = nextMessage(socket);
+		// Valid JSON may contain raw line breaks between tokens; they must not
+		// reach the log, where they could forge extra log lines.
+		socket.send('{"id":5,\r\n"c":[{"id":9,"code":2}],\n"forged":"WS: FAKE LOG LINE"}');
+		await Promise.race([reply, new Promise((resolve, reject) => setTimeout(() => reject(new Error('no reply')), 2000))]);
+	}
+	finally {
+		console.log = originalLog;
+		manager.stop();
+		wss.close();
+	}
+	const logged = lines.filter((l) => l.includes('Received message'));
+	assert.ok(logged.length >= 1);
+	for (const l of logged)
+		assert.ok(!/[\r\n]/.test(l), 'no line breaks in: ' + JSON.stringify(l));
+});

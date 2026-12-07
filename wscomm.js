@@ -21,6 +21,9 @@ function hasCommandCode(jo, code) {
 
 const now = () => new Date().toLocaleString();
 
+// Server messages are untrusted: strip line breaks so they cannot forge log lines.
+const forLog = (text) => String(text).replace(/[\r\n]+/g, ' ');
+
 // Keeps a WebSocket connection to the Geroix server: connects with the gero key
 // header, reconnects after failures, sends keep-alives, and routes messages to
 // app.processResponse (replies to commands we sent) or app.processCommands.
@@ -61,12 +64,12 @@ const webSocketManager = function(funcServerUrl, funcGetConfig, funcOnConnect, f
 
 			if (self.isCommandFound(jo)) {
 				if (!hasCommandCode(jo, constants.CMDCODE_KeepAlive))
-					console.log(fname + 'Received response at ' + now() + ': ' + text);
+					console.log(fname + 'Received response at ' + now() + ': ' + forLog(text));
 
 				app.processResponse(jo);
 			}
 			else {
-				console.log(fname + 'Received message at ' + now() + ': ' + text);
+				console.log(fname + 'Received message at ' + now() + ': ' + forLog(text));
 				const iotret = app.processCommands(jo);
 				if (skky.isNullOrUndefined(iotret))
 					console.log(fname + 'No need to respond to message.');
