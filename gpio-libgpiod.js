@@ -49,6 +49,7 @@ const PWM_FREQUENCY_HZ = 100;
 const settings = {
 	chip: 0,
 	numbering: 'wiringpi',	// 'wiringpi' (compatible with existing configs) or 'bcm'
+	reserved: new Set(),	// BCM GPIO numbers this agent must never claim
 };
 
 // Find the chip that owns the header pins by looking up the line named "GPIO17".
@@ -82,8 +83,29 @@ function configure(config) {
 			settings.chip = detected;
 	}
 
+	settings.numbering = 'wiringpi';
 	if (skky.hasData(config.gpioNumbering))
 		settings.numbering = String(config.gpioNumbering).toLowerCase() === 'bcm' ? 'bcm' : 'wiringpi';
+
+	// gpioReservedPins: BCM GPIO numbers used by other software or hardware on
+	// this board (for example a HAT). Always BCM, whatever gpioNumbering says.
+	settings.reserved = new Set();
+	if (config.gpioReservedPins !== undefined) {
+		if (!Array.isArray(config.gpioReservedPins)) {
+			console.log('gpio-libgpiod: gpioReservedPins must be an array of BCM GPIO numbers; ignoring it.');
+		}
+		else {
+			for (const entry of config.gpioReservedPins) {
+				const n = Number(entry);
+				if (Number.isInteger(n) && n >= 0)
+					settings.reserved.add(n);
+				else
+					console.log('gpio-libgpiod: ignoring invalid gpioReservedPins entry ' + JSON.stringify(entry) + '.');
+			}
+		}
+	}
+	if (settings.reserved.size > 0)
+		console.log('gpio-libgpiod: reserved GPIOs (never claimed): ' + [...settings.reserved].sort((a, b) => a - b).join(', ') + '.');
 
 	console.log('gpio-libgpiod: using gpiochip' + settings.chip + ' with ' + settings.numbering + ' pin numbering.');
 }
@@ -93,12 +115,15 @@ function toLine(pin) {
 	if (!Number.isInteger(n) || n < 0)
 		throw new Error('gpio-libgpiod: invalid pin ' + pin + '.');
 
-	if (settings.numbering === 'bcm')
-		return n;
+	let line = n;
+	if (settings.numbering !== 'bcm') {
+		line = WIRINGPI_TO_BCM[n];
+		if (line === undefined || line < 0)
+			throw new Error('gpio-libgpiod: wiringPi pin ' + pin + ' has no BCM equivalent on this board.');
+	}
 
-	const line = WIRINGPI_TO_BCM[n];
-	if (line === undefined || line < 0)
-		throw new Error('gpio-libgpiod: wiringPi pin ' + pin + ' has no BCM equivalent on this board.');
+	if (settings.reserved.has(line))
+		throw new Error('gpio-libgpiod: GPIO' + line + ' (pin ' + pin + ') is reserved by gpioReservedPins; not claiming it.');
 
 	return line;
 }

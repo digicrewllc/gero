@@ -39,6 +39,16 @@ Tested on a Raspberry Pi 5 running Raspberry Pi OS (Debian 13 "trixie") with Nod
 sudo apt install build-essential libgpiod-dev libbluetooth-dev libudev-dev
 ```
 
+### Sharing the Pi with other GPIO software
+
+The agent claims GPIO lines exclusively, and so do libraries such as `lgpio`/`gpiozero`. If another program uses some pins, list them in `gpioReservedPins` so a server configuration can never take them. For example, for a SunFounder PiDog on a Robot HAT:
+
+```json
+"gpioReservedPins": [2, 3, 4, 5, 12, 13, 16, 17, 18, 19, 20, 21, 22, 25, 26, 27]
+```
+
+A reserved pin in the server configuration is skipped and logged; the other pins are configured normally.
+
 The GPIO backend needs only membership in the `gpio` group, not root. The BLE service (bleno) needs raw HCI access: run as root (the systemd unit's default) or grant the capability with `sudo setcap cap_net_raw+eip $(readlink -f $(which node))`.
 
 ---
@@ -79,6 +89,7 @@ cp config.example.json config.json
 | `configRequestRetryInMillis` | Retry interval (ms) for configuration requests |
 | `gpioNumbering` | Optional. `wiringpi` (default, matches configurations made for the old wiring-pi backend) or `bcm` |
 | `gpioChip` | Optional. GPIO chip number. Detected automatically from the line named `GPIO17`; falls back to `0` |
+| `gpioReservedPins` | Optional. BCM GPIO numbers the agent must never claim, such as pins used by a HAT or other software. Always BCM, whatever `gpioNumbering` is |
 
 ---
 

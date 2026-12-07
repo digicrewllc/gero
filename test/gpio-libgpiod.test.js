@@ -64,6 +64,23 @@ test('bcm numbering passes pins through', () => {
 	backend.configure({ gpioChip: 0, gpioNumbering: 'wiringpi' });
 });
 
+test('reserved pins are never claimed', () => {
+	backend.configure({ gpioChip: 0, gpioReservedPins: [26, '17', 'x', -1, 2.5] });
+	assert.throws(() => backend.toLine(25), /GPIO26 \(pin 25\) is reserved/);	// wPi 25 = GPIO26
+	assert.throws(() => backend.createOutput(0), /GPIO17 .* reserved/);	// wPi 0 = GPIO17
+	assert.equal(backend.toLine(5), 24);
+
+	backend.configure({ gpioChip: 0, gpioNumbering: 'bcm', gpioReservedPins: [26] });
+	assert.throws(() => backend.createButtonHandler(26, () => {}), /reserved/);
+	assert.equal(backend.toLine(24), 24);
+
+	backend.configure({ gpioChip: 0, gpioReservedPins: 26 });	// not an array: ignored
+	assert.equal(backend.toLine(25), 26);
+
+	backend.configure({ gpioChip: 0, gpioNumbering: 'wiringpi' });
+	assert.equal(backend.toLine(25), 26, 'reconfigure clears reservations');
+});
+
 test('output write/read and PWM duty scaling', () => {
 	const out = backend.createOutput(25);
 	out.write(1);
