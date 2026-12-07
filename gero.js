@@ -8,6 +8,7 @@ const iot = require('./iot');
 const gpio = require('./gpio');
 const app = require('./index');
 const policy = require('./policy');
+const shift595 = require('./shift595');
 
 const exec = require('child_process').exec;
 
@@ -449,18 +450,21 @@ endfunction
  */
 this.shift8_595 = function(sdi, rclk, srclk, str, byteShiftCount, ishex, delay) {
 	const ret = iot.getBase();
-	let s = '';
-	if (!skky.hasData(str)) {
-		ret.addError('No data.');
+
+	let groups;
+	try {
+		groups = shift595.encode(str, byteShiftCount, ishex || false);
+	}
+	catch(err) {
+		ret.addError('Shift8_595: ' + err.message);
 		return ret;
 	}
-	
-	ishex = (ishex || false);
+
 	if ((delay || 0) < 1)
 		delay = 500000;
 	else
 		delay *= 1000;	// Convert from milliseconds to microseconds.
-	console.log('Running Shift8_595 app with ' + str + ', ishex: ' + ishex + ', delay: ' + delay + ' milliseconds on SDI: ' + sdi + ', RCLK: ' + rclk + ', SRCLK: ' + srclk + ', byteShiftCount: ' + byteShiftCount + '.');
+	console.log('Running Shift8_595 app: ' + groups.length + ' latch(es) of ' + groups[0].length + ' byte(s), ishex: ' + (ishex || false) + ', delay: ' + delay + 'us on SDI: ' + sdi + ', RCLK: ' + rclk + ', SRCLK: ' + srclk + '.');
 
 	const gsdi = this.findGpio(sdi);
 	if (skky.isNullOrUndefined(gsdi)) {
@@ -477,98 +481,42 @@ this.shift8_595 = function(sdi, rclk, srclk, str, byteShiftCount, ishex, delay) 
 		ret.addError('SRCLK is invalid.');
 		return ret;
 	}
-	
-	byteShiftCount = (byteShiftCount || 1);
-	
-	const len = str.length;
-	let i = 0, j = 0;
-	//var s = '';
-	let ch = [];
-	ch.push(0); ch.push(0); ch.push(0); ch.push(0);
-	this.shift8_595raw(gsdi, grclk, gsrclk, ch);
-	// Hex is in two-byte increments.
-	if (ishex) {
-		for(i = 0; i < len; i += (2 * byteShiftCount)) {
-			ch = [];
-			
-			for(j = 0; (j < (byteShiftCount * 2)) && (i + j < len); j += 2) {
-				s = str.substring(i + j, i + j + 2);
-				console.log(parseInt(s, 16));
-				ch.push(parseInt(s, 16));
-			}
 
-			if (i > 0)
-				skky.usleep(delay);
+	// Clear the register chain, then latch each group in turn.
+	this.shift8_595raw(gsdi, grclk, gsrclk, [0, 0, 0, 0]);
+	groups.forEach((group, index) => {
+		if (index > 0)
+			skky.usleep(delay);
 
-			while (ch.length < byteShiftCount) {
-				ch.push(0);
-			}
-			s = this.shift8_595raw(gsdi, grclk, gsrclk, ch);
-			if (skky.hasData(s))
-				ret.addError(s);
-		}
-	}
-	else {
-		for(i = 0; i < len; i += byteShiftCount) {
-			if (byteShiftCount == 1) {
-				s = this.shift8_595raw(gsdi, grclk, gsrclk, str.substring(i, i + 1));
-				if (skky.hasData(s))
-					ret.addError(s);
-			}
-			else {
-				ch = [];
-				for(j = 0; (j < byteShiftCount) && (i + j < len); ++j) {
-					ch.push(str.substring(i + j, i + j + 1));
-				}
+		const err = this.shift8_595raw(gsdi, grclk, gsrclk, group);
+		if (skky.hasData(err))
+			ret.addError(err);
+	});
 
-				if (i > 0)
-					skky.usleep(delay);
-						
-				while (ch.length < byteShiftCount) {
-					ch.push(0);
-				}
-				s = this.shift8_595raw(gsdi, grclk, gsrclk, ch);
-				if (skky.hasData(s))
-					ret.addError(s);
-			}
-		}
-	}
-	
 	return ret;
 };
-this.shift8_595raw = function(gsdi, grclk, gsrclk, ch) {
-	if (skky.isNullOrUndefined(ch)) {
-		return 'shift8_595raw: received NaN. Not writing. No action taken.';
+this.shift8_595raw = function(gsdi, grclk, gsrclk, bytes) {
+	if (!Array.isArray(bytes)) {
+		return 'shift8_595raw: expected an array of bytes. No action taken.';
 	}
 	else if (null === gsdi || null === grclk || null === gsrclk) {
 		return 'shift8_595raw: No GPIO.';
 	}
-	console.log('shift8_595raw: writing value of ' + ch + '.');
 
-	const mask = [1, 2, 4, 8, 0x10, 0x20, 0x40, 0x80];
-//	const mask = [0x80, 0x40, 0x20, 0x10, 8, 4, 2, 1];
-	let ctr = 0;
-	while(true) {
-		const c = skky.getObject(ch, ctr);
-		if (null === c)
-			break;
-console.log('writing: ' + c);
-		for(let i = 0; i < 8; ++i) {
-			const bit = c & mask[i];
-	console.log('bit: ' + bit);
-			gsdi.setHwState(bit ? 1 : 0);
+	// Each byte is shifted out least-significant bit first.
+	for (const byte of bytes) {
+		for (let bit = 0; bit < 8; ++bit) {
+			gsdi.setHwState((byte >> bit) & 1);
 			gsrclk.on();
 			skky.usleep(2);
 			gsrclk.off();
 		}
-		
-		++ctr;
 	}
 
 	grclk.on();
 	skky.usleep(1);
 	grclk.off();
-	
+
 	gsdi.setHwState(0);
 	return null;
 };

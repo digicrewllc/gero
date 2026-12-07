@@ -6,7 +6,6 @@ const skky = require('./skky.js');
 const iot = require('./iot.js');
 
 const CONST_HeaderApplicationJson = 'application/json';
-const CONST_HeaderApplicationFormEncoded = 'application/x-www-form-urlencoded';
 
 //var fs = require('fs');
 //var logfile = fs.createWriteStream(__dirname + '/debug.log', {flags : 'w'});

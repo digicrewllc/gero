@@ -1,6 +1,5 @@
 'use strict';
 
-const util = require('util');
 const constants = require('./constants');
 const skky = require('./skky');
 

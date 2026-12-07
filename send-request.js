@@ -1,7 +1,6 @@
 'use strict';
 
 const http = require('http');
-const state = 1;
 
 //This is the data we are posting, it needs to be a string or a buffer
 let turnOn = '{"id":203,"ts":1479442995438,"c":[{"id":204,"ts":1479442995438,"code":26,"o":[{"state": 27}]}]}';

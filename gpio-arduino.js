@@ -1,7 +1,5 @@
 'use strict';
 
-const util = require('util');
-const iot = require('./iot');
 //try {
 const mraa = require('mraa'); //require mraa
 //}
@@ -59,7 +57,7 @@ const gpio = function(pin, isAnalog) {
 				callback(pinid);
 			}
 			else {
-				console.log(fname + 'No callback for wiring Pi PWM on pin ' + pinid + '.');
+				console.log(fname + 'No callback for button on pin ' + pinid + '.');
 			}
 		});
 	}
