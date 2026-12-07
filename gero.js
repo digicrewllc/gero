@@ -69,7 +69,8 @@ this.findGpioFromPin = function(pin) {
 this.removeGpio = function(gpioid) {
 	for(let i = this.gpios.length - 1; i >= 0; i--) {
 		if(this.gpios[i].id === gpioid) {
-		   this.gpios.splice(i, 1);
+			this.gpios[i].release();
+			this.gpios.splice(i, 1);
 		}
 	}
 };
@@ -104,6 +105,15 @@ this.findFirstOfType = function(type) {
 };
 
 this.reset = function() {
+	// Release hardware lines so a new configuration can claim the same pins.
+	for (const gp of this.gpios) {
+		try {
+			gp.release();
+		}
+		catch(err) {
+			console.log('reset: error releasing GPIO ' + gp.id + ': ' + err.message);
+		}
+	}
 	this.gpios = [];
 	this.apps = [];
 };

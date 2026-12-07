@@ -7,7 +7,7 @@
 ## Features
 
 - **WebSocket communication** — maintains a reconnecting WebSocket connection to `wss://iot.geroix.com/gero.ashx` and handles keep-alive, configuration requests, and command dispatch.
-- **GPIO management** — supports LEDs, buttons, PWM outputs, digital/analog inputs, and on/off switches across Raspberry Pi (raspi-io), Arduino Edison, and generic Linux targets.
+- **GPIO management** — supports LEDs, buttons, PWM outputs, digital/analog inputs, and on/off switches across Raspberry Pi (libgpiod, every model including the Pi 5), Arduino Edison, and generic Linux targets.
 - **Built-in applications** — ready-to-use peripherals including:
   - RGB colour picker (via BlueGiga BLE)
   - Thermometer (Dallas 1-Wire DS18B20)
@@ -26,9 +26,20 @@
 - Node.js 22 or later (see `.nvmrc`)
 - Linux-based OS (Raspberry Pi OS, Raspbian, Fedora, or Intel Edison)
 - Hardware packages are installed as optional dependencies, so `npm install` keeps going if one fails to build on your board:
+  - `opengpio`: Raspberry Pi GPIO through libgpiod 2.x (all models, including the Pi 5)
   - `@abandonware/bleno` and `@abandonware/noble`: BLE (maintained forks of `bleno`/`noble`)
-  - `wiring-pi`: Raspberry Pi GPIO. It is no longer maintained and may not build on current Node versions.
+  - `wiring-pi`: legacy Raspberry Pi GPIO, used only if `opengpio` is unavailable. It does not build on current Node versions and does not support the Pi 5.
   - `mraa`: Intel Edison GPIO
+
+### Raspberry Pi setup
+
+Tested on a Raspberry Pi 5 running Raspberry Pi OS (Debian 13 "trixie") with Node 24.
+
+```bash
+sudo apt install build-essential libgpiod-dev libbluetooth-dev libudev-dev
+```
+
+The GPIO backend needs only membership in the `gpio` group, not root. The BLE service (bleno) needs raw HCI access: run as root (the systemd unit's default) or grant the capability with `sudo setcap cap_net_raw+eip $(readlink -f $(which node))`.
 
 ---
 
@@ -66,6 +77,8 @@ cp config.example.json config.json
 | `gerokey` | Device API key from the Geroix portal |
 | `localWebServerListeningPort` | Port for the local HTTP server (EEG detector, etc.) |
 | `configRequestRetryInMillis` | Retry interval (ms) for configuration requests |
+| `gpioNumbering` | Optional. `wiringpi` (default, matches configurations made for the old wiring-pi backend) or `bcm` |
+| `gpioChip` | Optional. GPIO chip number. Detected automatically from the line named `GPIO17`; falls back to `0` |
 
 ---
 
@@ -112,9 +125,10 @@ sudo /etc/init.d/gero start
 | `index.js` | Entry point — loads config, detects OS/hardware, initialises WebSocket and BLE |
 | `gero.js` | Core device object — GPIO registry, app runner, state reporting |
 | `gpio.js` | GPIO abstraction — wraps vendor-specific drivers |
-| `gpio-raspbian.js` | Raspberry Pi GPIO driver |
+| `gpio-libgpiod.js` | Raspberry Pi GPIO driver (libgpiod via opengpio) |
+| `gpio-raspbian.js` | Legacy Raspberry Pi GPIO driver (wiring-pi) |
 | `gpio-arduino.js` | Arduino Edison GPIO driver |
-| `gpio-linux.js` | Generic Linux GPIO driver |
+| `gpio-linux.js` | No-op GPIO driver for platforms without supported GPIO |
 | `wscomm.js` | WebSocket connection manager (reconnect, keep-alive, command routing) |
 | `httpcomm.js` | Local HTTP server for sensor data ingestion |
 | `bleno-gero.js` | BLE advertisement / GATT service via Bleno |

@@ -1,5 +1,9 @@
 'use strict';
 
+// GPIO watchers and software PWM (opengpio) each occupy a libuv worker thread for
+// their lifetime. Enlarge the pool before anything uses it so DNS and fs still work.
+process.env.UV_THREADPOOL_SIZE ??= '16';
+
 const fs = require('fs');
 const os = require('os');
 const util = require('util');
@@ -145,6 +149,15 @@ function verifyConfigSettings() {
 			osinfo.isRaspberryPi = true;
 		if(distro.toLowerCase().indexOf('fedora') > -1)
 			osinfo.isFedora = true;
+	}
+
+	// Current Raspberry Pi OS releases report plain "Debian" in os-release,
+	// so identify the board from the device tree instead.
+	const model = readTextFileSync('/proc/device-tree/model').replace(/\0/g, '').trim();
+	if (model.length > 0) {
+		osinfo.model = model;
+		if (model.toLowerCase().indexOf('raspberry pi') > -1)
+			osinfo.isRaspberryPi = true;
 	}
 	
 	distro = readTextFileSync('/etc/release');

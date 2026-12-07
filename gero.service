@@ -8,6 +8,8 @@ Type=simple
 WorkingDirectory=/opt/geroix/gero
 ExecStart=/usr/bin/env node index.js
 Environment=NODE_ENV=production
+# Each software-PWM pin occupies a libuv worker thread.
+Environment=UV_THREADPOOL_SIZE=16
 Restart=on-failure
 RestartSec=10
 

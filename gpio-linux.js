@@ -1,34 +1,37 @@
 'use strict';
 
-const iot = require('./iot');
+// No-op GPIO backend for platforms without supported GPIO hardware.
 
-const gpio = function(pin) {
-	this.pin = pin;
-	
-	this.setAsInput = function(pin) {
+class Gpio {
+	constructor(pin) {
+		this.pin = pin;
+		this.lastValue = 0;
 	}
-	
-	this.setAsOutput = function(pin) {
-	}
-	
-	this.read = function() {
+
+	setAsInput() {}
+	setAsOutput() {}
+	setAsOutputPwm() {}
+	setAsButtonHandler() {}
+	release() {}
+
+	read() {
 		return -1;
 	}
-	
-	this.write = function(state) {
+
+	write(state) {
+		this.lastValue = state;
+	}
+
+	readPwm() {
+		return this.lastValue;
+	}
+
+	writePwm(state) {
+		this.lastValue = state;
 	}
 }
 
-this.createInput = function(pin) {
-	const g = new gpio(pin);
-	g.setAsInput();
-	
-	return g;
-}
-
-this.createOutput = function(pin) {
-	const g = new gpio(pin);
-	g.setAsOutput();
-	
-	return g;
-}
+exports.createInput = (pin) => new Gpio(pin);
+exports.createOutput = (pin) => new Gpio(pin);
+exports.createOutputPwm = (pin) => new Gpio(pin);
+exports.createButtonHandler = (pin) => new Gpio(pin);

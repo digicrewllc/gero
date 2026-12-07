@@ -16,7 +16,7 @@
     "start": "node index.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "node --test test/"
+    "test": "node --test 'test/*.test.js'"
   },
   "dependencies": {
     "websocket": "^1.0.35"
@@ -25,6 +25,7 @@
     "@abandonware/bleno": "^0.6.2",
     "@abandonware/noble": "^1.9.2-26",
     "mraa": "^1.9.0",
+    "opengpio": "^2.0.2",
     "wiring-pi": "^2.2.1"
   },
   "devDependencies": {

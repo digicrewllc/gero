@@ -1,13 +1,38 @@
 'use strict';
 
 const config = require('./config.all.json');
-let vendorGpio = null;
-if (config.osInfo.isArduino)
-	vendorGpio = require('./gpio-arduino');
-else if (config.osInfo.isRaspberryPi)
-	vendorGpio = require('./gpio-raspbian');
-else if (config.osInfo.isLinux)
-	vendorGpio = require('./gpio-linux');
+
+// Pick the GPIO backend for this board. On a Raspberry Pi, prefer libgpiod
+// (every model, including the Pi 5) and fall back to the legacy wiring-pi backend.
+function loadVendorGpio() {
+	const osInfo = config.osInfo || {};
+
+	if (osInfo.isArduino)
+		return require('./gpio-arduino');
+
+	if (osInfo.isRaspberryPi) {
+		try {
+			const libgpiod = require('./gpio-libgpiod');
+			libgpiod.configure(config);
+			return libgpiod;
+		}
+		catch(err) {
+			console.log('gpio: libgpiod backend unavailable (' + err.message + '). Trying wiring-pi.');
+		}
+
+		try {
+			return require('./gpio-raspbian');
+		}
+		catch(err) {
+			console.log('gpio: wiring-pi backend unavailable (' + err.message + ').');
+		}
+	}
+
+	console.log('gpio: no hardware GPIO backend for this platform; GPIO calls are no-ops.');
+	return require('./gpio-linux');
+}
+
+const vendorGpio = loadVendorGpio();
 const iot = require('./iot');
 const gero = require('./gero');
 const skky = require('./skky');
@@ -83,6 +108,12 @@ gpio.prototype.init = function() {
 			break;
 	}
 };
+gpio.prototype.release = function() {
+	if (this.vendorHw && skky.isFunction(this.vendorHw.release))
+		this.vendorHw.release();
+	this.vendorHw = null;
+};
+
 gpio.prototype.getTypeId = function() {
     if (skky.isNullOrUndefined(this.GpioType))
         return 0;
