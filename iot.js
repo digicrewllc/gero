@@ -1,8 +1,10 @@
+'use strict';
+
 const util = require('util');
 const constants = require('./constants');
 const skky = require('./skky');
 
-var transactionId = 0;
+let transactionId = 0;
 
 function getTicks() {
     return (new Date()).getTime();
@@ -46,7 +48,7 @@ function iot(code, ret, cmd, msg, err) {
 }
 
 iot.prototype.allGood = function(hasObject) {
-	var good = (skky.isNullOrUndefined(this.code) || (this.code >= 0));
+	let good = (skky.isNullOrUndefined(this.code) || (this.code >= 0));
 	if (good && (this.err || []).length > 0)
 		good = false;
 	if(good && (hasObject || false))
@@ -74,7 +76,7 @@ iot.prototype.addCommand = function(cmd, obj) {
 		if (skky.isNumber(cmd)) {
 			//console.log('adding command # ' + cmd + '.');
 			
-			var newcmd = new iot();
+			const newcmd = new iot();
 			newcmd.code = cmd;
 			this.c = this.addCommand(newcmd, obj);
 			//console.log('iot.addCommand: ' + util.inspect(this.c, null, null));
@@ -118,14 +120,14 @@ this.getTopWrapper = function(code, ret, cmd, msg, err) {
 }
 
 this.getWithError = function(err) {
-	var i = this.getBase();
+	const i = this.getBase();
 	i.addError(err);
 	
 	return i;
 }
 
 this.getWithEvent = function(gpioid, activeLow, state, vstate) {
-	var i = this.getBase();
+	const i = this.getBase();
 	i.addObject({
 		gpioid: gpioid,
 		activeLow: activeLow,
@@ -137,21 +139,21 @@ this.getWithEvent = function(gpioid, activeLow, state, vstate) {
 }
 
 this.getWithCommand = function(cmd, obj) {
-	var i = new iot();
+	const i = new iot();
 	i.addCommand(cmd, obj);
 	
 	return i;
 }
 
 this.getWithObject = function(obj) {
-	var i = new iot();
+	const i = new iot();
 	i.addObject(obj);
 	
 	return i;
 }
 
 this.getWithReturn = function(ret, obj) {
-	var i = new iot();
+	const i = new iot();
 	i.addReturn(ret, obj);
 	
 	return i;
@@ -211,7 +213,7 @@ this.hasCommandCode = function(jo, code) {
 	if (code === jo.code)
 		return true;
 	
-	for(var cmd = null, i = 0; cmd = skky.getObject(jo.c, i); ++i) {
+	for(let cmd = null, i = 0; (cmd = skky.getObject(jo.c, i)); ++i) {
 		if (code === cmd.code)
 			return true;
 	}

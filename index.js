@@ -1,13 +1,19 @@
+'use strict';
+
+// GPIO watchers and software PWM (opengpio) each occupy a libuv worker thread for
+// their lifetime. Enlarge the pool before anything uses it so DNS and fs still work.
+process.env.UV_THREADPOOL_SIZE ??= '16';
+
 const fs = require('fs');
 const os = require('os');
 const util = require('util');
 const constants = require('./constants');
 const skky = require('./skky');
-var wscomm = require('./wscomm');
+const wscomm = require('./wscomm');
 const httpcomm = require('./httpcomm');
 
-var blegero = null;
-var osinfo = {};
+let blegero = null;
+const osinfo = {};
 
 try {
 	//const blegero = require('./blegero');
@@ -18,8 +24,8 @@ catch(errblegro) {
 }
 
 // Configuration file support.
-var config = null;
-var configSafe = null;
+let config = null;
+let configSafe = null;
 try {
 	configSafe = require(constants.ConfigFilenameSafeMode);
 	config = JSON.parse(JSON.stringify(configSafe));
@@ -48,7 +54,7 @@ function fileExistsSync(filename, deleteIfExists) {
 	return true;
 }
 function saveJsonToFileSync(jo, filename) {
-	var backupFilename = filename + '.bak';
+	const backupFilename = filename + '.bak';
 	
 	try {
 		if(fileExistsSync(filename))
@@ -56,8 +62,8 @@ function saveJsonToFileSync(jo, filename) {
 
 		fs.writeFileSync(filename, JSON.stringify(jo));
 		
-		var stats = fs.statSync(filename);
-		var fileSizeInBytes = stats.size;
+		const stats = fs.statSync(filename);
+		const fileSizeInBytes = stats.size;
 
 		console.log(filename + ' is ' + fileSizeInBytes + ' bytes.');
 		return fileSizeInBytes;
@@ -70,9 +76,9 @@ function saveJsonToFileSync(jo, filename) {
 }
 
 function readTextFileSync(filename, replaceLineEnds) {
-	var fname = 'readTextFileSync: ';
+	const fname = 'readTextFileSync: ';
 	
-	var s = '';
+	let s = '';
 	try {
 		if (fs.existsSync(filename)) {
 			s = fs.readFileSync(filename, 'utf8');
@@ -95,8 +101,8 @@ verifyConfigSettings();
 const gero = require('./gero');
 
 function verifyConfigSettings() {
-	var isok = true;
-	var filesize = 0;
+	let isok = true;
+	let filesize = 0;
 	
 	if (skky.isNullOrUndefined(config)) {
 		isok = false;
@@ -136,13 +142,22 @@ function verifyConfigSettings() {
 	osinfo.isRaspberryPi = false;
 	osinfo.isWindows = (os.platform() == 'win32');
 
-	var distro = readTextFileSync('/etc/os-release');
+	let distro = readTextFileSync('/etc/os-release');
 	if (distro.length > 0) {
 		osinfo.distro = distro;
 		if(distro.toLowerCase().indexOf('raspbian') > -1)
 			osinfo.isRaspberryPi = true;
 		if(distro.toLowerCase().indexOf('fedora') > -1)
 			osinfo.isFedora = true;
+	}
+
+	// Current Raspberry Pi OS releases report plain "Debian" in os-release,
+	// so identify the board from the device tree instead.
+	const model = readTextFileSync('/proc/device-tree/model').replace(/\0/g, '').trim();
+	if (model.length > 0) {
+		osinfo.model = model;
+		if (model.toLowerCase().indexOf('raspberry pi') > -1)
+			osinfo.isRaspberryPi = true;
 	}
 	
 	distro = readTextFileSync('/etc/release');
@@ -188,13 +203,13 @@ function verifyConfigSettings() {
 //}
 
 function getIpAddressInfo() {
-	var fname = 'getIpAddressInfo: ';
+	const fname = 'getIpAddressInfo: ';
 	
-	var ifaces = os.networkInterfaces();
-	var ipAddress = [];
+	const ifaces = os.networkInterfaces();
+	const ipAddress = [];
 
 	Object.keys(ifaces).forEach(function (ifname) {
-		var alias = 0;
+		let alias = 0;
 		
 		ifaces[ifname].forEach(function (iface) {
 			if ('IPv4' !== iface.family || iface.internal !== false) {
@@ -220,15 +235,15 @@ function getIpAddressInfo() {
 
 function processCommand(cmd) {
 	const fname = 'processCommand: ';
-	var s = '';
-	var i = 0;
-	var obj = skky.getObject(cmd.o);
-	var iotretarr = [];
-	var ret = iot.getBase();
+	let s = '';
+	let i = 0;
+	let obj = skky.getObject(cmd.o);
+	const iotretarr = [];
+	let ret = iot.getBase();
 	//ret.id = (cmd.id || 0);
-	var appobj = null;
-	var gp = null;
-	var myiotret = null;
+	let appobj = null;
+	let gp = null;
+	let myiotret = null;
 	
 	console.log(fname + 'Received command (' + (cmd.code || 0) + '): ' + constants.getCommandAsText(cmd.code || 0) + '.');
 	if (skky.isNullOrUndefined(cmd.code))
@@ -326,10 +341,7 @@ function processCommand(cmd) {
 		case constants.CMDCODE_ApplicationRun:
 			console.log('Received Gero Application command: ' + util.inspect(obj, null, null));
 			appobj = skky.getObject(obj);
-
-			var appret = gero.runApp(appobj);
-			if(null !== appret)
-				ret = appret;
+			ret = gero.runApp(appobj) ?? ret;
 			break;
 
 		case constants.CMDCODE_ApplicationState:
@@ -341,8 +353,8 @@ function processCommand(cmd) {
 			else {
 				switch (appobj.apptype || 0) {
 					case constants.APPID_ColorPickerRgb:
-					case constants.APPID_Thermometer:
-						var jret = gero.getAppStateJson(appobj);
+					case constants.APPID_Thermometer: {
+						const jret = gero.getAppStateJson(appobj);
 						if (skky.isString(jret)) {
 							console.log(fname + jret);
 							ret.addError(jret);
@@ -353,6 +365,7 @@ function processCommand(cmd) {
 						}
 
 						break;
+					}
 
 					default:
 						console.log(fname + 'Attempt to run invalid Application state with ID: ' + appobj.apptype + '.');
@@ -397,14 +410,14 @@ function processCommand(cmd) {
 
 function processCommands(jo) {
 	const fname = 'processCommands: ';
-	var iotmain = null;
+	let iotmain = null;
 	//console.log(fname + util.inspect(jo, true, null));
 
-	for(var cmd = null, index = 0; cmd = skky.getObject(jo.c, index); ++index) {
+	for(let cmd = null, index = 0; (cmd = skky.getObject(jo.c, index)); ++index) {
 		try {
 			//console.log(fname + 'Received ' + constants.getCommandAsText(cmd.code || 0) + ' (' + (cmd.code || 0) + ')');
 
-			var iotcmdWithRet = processCommand(cmd);
+			const iotcmdWithRet = processCommand(cmd);
 
 			if (skky.isNullOrUndefined(iotcmdWithRet)) {
 				console.log(fname + 'NO iotcmdWithRet from ' + constants.getCommandAsText(cmd.code || 0) + '.');
@@ -425,13 +438,13 @@ function processCommands(jo) {
 }
 
 function processResponse(jo) {
-	var fname = 'processResponse: ';
+	const fname = 'processResponse: ';
 	
-	var i = 0;
-	var ret = null;
-	var obj = null;
+	let i = 0;
+	let ret = null;
+	let obj = null;
 
-	for(var cmd = null, index = 0; cmd = skky.getObject(jo.c, index); ++index) {
+	for(let cmd = null, index = 0; (cmd = skky.getObject(jo.c, index)); ++index) {
 		try {
 			switch(cmd.code || 0) {
 			case constants.CMDCODE_GeroConfiguration:
@@ -479,7 +492,7 @@ function compareFields(srcObj, destObj, fieldName) {
 function updateLocalConfig(jo, configObj, filename, checkGero) {
 	const fname = 'updateLocalConfig: ';
 
-	var dirty = false;
+	let dirty = false;
 	try {
 		if (!skky.isNullOrUndefined(jo) && skky.isObject(jo)) {
 			dirty |= compareFields(jo, configObj, 'mainServerUrl');
@@ -489,7 +502,7 @@ function updateLocalConfig(jo, configObj, filename, checkGero) {
 			}
 
 			if (dirty && skky.hasData(jo.mainServerUrl)) {
-				var filesize = saveJsonToFileSync(jo, filename);
+				const filesize = saveJsonToFileSync(jo, filename);
 				console.log(fname + 'Writing ' + filesize + ' bytes to ' + filename + '.');
 				if (filesize > 100)
 					return true;
@@ -507,11 +520,11 @@ function updateLocalConfig(jo, configObj, filename, checkGero) {
 }
 
 function resetConfiguration(jo) {
-	var fname = 'resetConfiguration: ';
+	const fname = 'resetConfiguration: ';
 
-	var i = 0;
-	var gp = null;
-	var iter = null;
+	let i = 0;
+	let gp = null;
+	let iter = null;
 
 	try {
 		updateLocalConfig(jo, config, constants.ConfigFilename, true);
@@ -602,7 +615,7 @@ function sendConfigurationRequest() {
 
 	try {
 		console.log(fname + 'Making configuration request to ' + getServerUrl() + '.');
-		var i = iot.getWithCommand(constants.CMDCODE_GeroConfiguration, config);
+		const i = iot.getWithCommand(constants.CMDCODE_GeroConfiguration, config);
 	
 		console.log(fname + util.inspect(i, null, null) + '\n-- sendConfigurationRequest: END --\n' + config.mainServerUrl);
 	
@@ -617,7 +630,7 @@ this.sendEventsToServer = function(retarr) {
 	const fname = 'sendEventsToServer: ';
 
 	try {
-		var jreq = iot.getWithCommand(constants.CMDCODE_GpioGetState, retarr);
+		const jreq = iot.getWithCommand(constants.CMDCODE_GpioGetState, retarr);
 		
 		console.log('Sending event to: ' + getServerUrl() + ': ' + util.inspect(jreq, null, null));
 		webSocketManager.send(jreq);
@@ -632,14 +645,14 @@ function getServerUrl() {
 }
 
 function gpioGetStateJsonFromAll() {
-	var fname = 'gpioGetStateJsonFromAll: ';
+	const fname = 'gpioGetStateJsonFromAll: ';
 
-	var i = 0;
+	const i = 0;
 
 	try {
-		var gs = (gero.getStateJsonFromAll() || {});
+		const gs = (gero.getStateJsonFromAll() || {});
 
-		var iotb = iot.getBase();
+		const iotb = iot.getBase();
 		iotb.addCommand(constants.CMDCODE_GpioGetState, gs);
 
 		return JSON.stringify(iotb);
@@ -652,9 +665,9 @@ function gpioGetStateJsonFromAll() {
 }
 
 function getKeepAliveData() {
-	var fname = 'getKeepAliveData: ';
+	const fname = 'getKeepAliveData: ';
 	
-	var ka = {};
+	const ka = {};
 	try {
 		osinfo.cpuInfo = os.cpus();
 		osinfo.osName = os.type();
@@ -679,13 +692,13 @@ function getKeepAliveData() {
 	return iot.getWithCommand(constants.CMDCODE_KeepAlive, ka);
 }
 
-var webSocketManager = new wscomm(getServerUrl, function() { return config; },
+const webSocketManager = new wscomm(getServerUrl, function() { return config; },
 				function() { sendConfigurationRequest(); }, getKeepAliveData);
 
 function init() {
 	try {
 		if (!skky.isNullOrUndefined(osinfo) && !skky.isNullOrUndefined(blegero)) {
-			var str = skky.nonNull(osinfo.osHostname);
+			let str = skky.nonNull(osinfo.osHostname);
 			console.log('osHostName: ' + str);
 			str = skky.nonNull(str.replace(/[^\x20-\x7E]+/g, ''));
 			console.log('osHostName cleaned: ' + str);
@@ -701,13 +714,13 @@ function init() {
 }
 
 function toggleTest() {
-	var state = false;
+	let state = false;
 
 	setInterval(function() {
 		state = !state;
 		//var s = '{"geroid":2,"c":[{"o":[{"gpioid":19,"state":' + (state ? 1 : 0) + '}],"code":2,"id":7959,"ts":1473103908258}],"id":7960,"ts":1473103908258}';
 		// Send General Messages (26)
-		var s = '{"geroid":' + config.nodeId + ',"c":[{"o":[{"state":' + (state ? 1 : 0) + '}],"code":26,"id":7777,"ts":1477777777777}],"id":7960,"ts":1478888888888}';
+		const s = '{"geroid":' + config.nodeId + ',"c":[{"o":[{"state":' + (state ? 1 : 0) + '}],"code":26,"id":7777,"ts":1477777777777}],"id":7960,"ts":1478888888888}';
 		processCommands(JSON.parse(s));
 	}, 2000);
 }
@@ -719,15 +732,15 @@ exports.processResponse = function(jso) {
 	return processResponse(jso);
 };
 exports.gpioSetState = function(objstr) {
-	var fname = 'gpioSetState: ';
+	const fname = 'gpioSetState: ';
 	
 	try {
-		var cmd = constants.CMDCODE_GpioSetState;
-		var jobj = JSON.parse(objstr);
+		let cmd = constants.CMDCODE_GpioSetState;
+		const jobj = JSON.parse(objstr);
 		if (skky.hasData(jobj) && skky.hasData(skky.getObject(jobj).rclkid))
-			cmd = constants.CMDCODE_GeroApplicationRun;
+			cmd = constants.CMDCODE_ApplicationRun;
 
-		var iotb = iot.getBase();
+		const iotb = iot.getBase();
 		iotb.addCommand(cmd, jobj);
 
 		return processCommands(iotb);
@@ -738,11 +751,11 @@ exports.gpioSetState = function(objstr) {
 };
 exports.gpioGetStateJsonFromAll = gpioGetStateJsonFromAll;
 exports.gpioGetAllIds = function() {
-	var fname = 'gpioGetAllIds: ';
+	const fname = 'gpioGetAllIds: ';
 	
 	try {
-		var ret = [];
-		for(var i = gero.gpios.length - 1; i >= 0; i--) {
+		const ret = [];
+		for(let i = gero.gpios.length - 1; i >= 0; i--) {
 			ret.push(gero.gpios[i].id);
 		}
 		
@@ -753,7 +766,7 @@ exports.gpioGetAllIds = function() {
 	}
 };
 exports.gpioGetInit = function(offset) {
-	var fname = 'gpioGetInit: ';
+	const fname = 'gpioGetInit: ';
 	
 	try {
 		if (!skky.isNullOrUndefined(config) &&
@@ -769,7 +782,7 @@ exports.gpioGetInit = function(offset) {
 	return null;
 };
 exports.geroGetInitString = function() {
-	var fname = 'gpioGetInit: ';
+	const fname = 'gpioGetInit: ';
 	
 	try {
 		if (!skky.isNullOrUndefined(config) && !skky.isNullOrUndefined(config.gero))
@@ -789,7 +802,7 @@ exports.sendEegData = function(jo) {
 
 	try {
 		console.log(fname + 'Sending EEG Detector data to the Geroix cloud.');
-		var i = iot.getWithCommand(constants.CMDCODE_ApplicationState, jo);
+		const i = iot.getWithCommand(constants.CMDCODE_ApplicationState, jo);
 
 		webSocketManager.send(i);
 		

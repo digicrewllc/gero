@@ -1,6 +1,7 @@
+'use strict';
+
 const util = require('util');
 const iot = require('./iot');
-const sleep = require('sleep');
 //try {
 const mraa = require('mraa'); //require mraa
 //}
@@ -10,7 +11,7 @@ const mraa = require('mraa'); //require mraa
 const skky = require('./skky');
 //console.log('MRAA Version: ' + mraa.getVersion()); //write the mraa version to the Intel XDK console
 
-var gpio = function(pin, isAnalog) {
+const gpio = function(pin, isAnalog) {
 	this.pin = pin;
 	this.mraaGpio = null;
 	this.pwmMax = 0;
@@ -36,7 +37,7 @@ var gpio = function(pin, isAnalog) {
 	}
 
 	this.setAsOutputPwm = function(maxValue) {
-		var fname = 'setAsOutputPwm: ';
+		const fname = 'setAsOutputPwm: ';
 		console.log(fname + 'PWM on pin ' + this.pin + '.');
 		this.mraaGpio = new mraa.Pwm(this.pin);
 	
@@ -48,8 +49,8 @@ var gpio = function(pin, isAnalog) {
 	}
 	
 	this.setAsButtonHandler = function(callback) {
-		var fname = 'setAsButtonHandler: ';
-		var pinid = this.pin;
+		const fname = 'setAsButtonHandler: ';
+		const pinid = this.pin;
 		this.setAsInput();
 		
 		console.log(fname + 'Setting button interrupt handler on pin ' + pinid + '.');
@@ -76,7 +77,7 @@ var gpio = function(pin, isAnalog) {
 		return this.pwmMax - this.pwmCurrentValue;
 	}
 	this.writePwm = function(state) {
-		var fname = 'writePwm: ';
+		const fname = 'writePwm: ';
 		// Arduino does not care about Active Low with PWM.
 		state = this.pwmMax - state;
 		//console.log(fname + ' is ' + this.pwmCurrentValue + ', pwmMax: ' + this.pwmMax);
@@ -94,14 +95,14 @@ var gpio = function(pin, isAnalog) {
 }
 
 this.createInput = function(pin, isAnalog) {
-	var g = new gpio(pin, isAnalog);
+	const g = new gpio(pin, isAnalog);
 	g.setAsInput();
 	
 	return g;
 }
 
 this.createOutput = function(pin) {
-	var g = new gpio(pin);
+	const g = new gpio(pin);
 	g.setAsOutput();
 	
 	return g;
@@ -109,7 +110,7 @@ this.createOutput = function(pin) {
 
 this.createOutputPwm = function(pin, maxValue) {
 	//console.log('creating pwm on pin ' + pin + '.');
-	var g = new gpio(pin);
+	const g = new gpio(pin);
 	g.setAsOutputPwm(maxValue);
 	
 	//console.log('created pwm on pin ' + pin + '.');
@@ -117,7 +118,7 @@ this.createOutputPwm = function(pin, maxValue) {
 }
 
 this.createButtonHandler = function(pin, callback) {
-	var g = new gpio(pin);
+	const g = new gpio(pin);
 	g.setAsButtonHandler(callback);
 	
 	return g;

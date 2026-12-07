@@ -1,6 +1,7 @@
+'use strict';
+
 const http = require('http');
 const util = require('util');
-const url = require('url');
 const skky = require('./skky.js');
 const iot = require('./iot.js');
 
@@ -10,7 +11,7 @@ const CONST_HeaderApplicationFormEncoded = 'application/x-www-form-urlencoded';
 //var fs = require('fs');
 //var logfile = fs.createWriteStream(__dirname + '/debug.log', {flags : 'w'});
 
-sendResponse = function(res, jo) {
+function sendResponse(res, jo) {
 	const fname = 'netcomm sendResponse: ';
 	try {
 		console.log(fname + util.inspect(jo, null, null));
@@ -28,11 +29,11 @@ sendResponse = function(res, jo) {
 }
 
 this.getBody = function(req, res, callbackGood, callbackError) {
-	var fullBody = '';
-	var iotmain = iot.getTopWrapper();
+	let fullBody = '';
+	let iotmain = iot.getTopWrapper();
 	
 	req.on('data', function(chunk) {
-		var fname = 'netcomm req.data: ';
+		const fname = 'netcomm req.data: ';
 
 		try {
 			if (fullBody.length > 1e6)
@@ -48,7 +49,7 @@ this.getBody = function(req, res, callbackGood, callbackError) {
 	});
 	
 	req.on('end', function() {
-		var fname = 'netcomm req.end: ';
+		const fname = 'netcomm req.end: ';
 
 		try {
 			// parse the received body data
@@ -86,7 +87,7 @@ this.getBody = function(req, res, callbackGood, callbackError) {
 	});
 
 	req.on('error', function(e) {
-		var fname = 'netcomm req.error: ';
+		const fname = 'netcomm req.error: ';
 
 		try {
 			console.log(fname + e.message);
@@ -94,7 +95,7 @@ this.getBody = function(req, res, callbackGood, callbackError) {
 				try {
 					callbackError(e);
 
-					iotmain.addError(fname + err.message);
+					iotmain.addError(fname + e.message);
 				}
 				catch(excberr) {
 					console.log(fname + 'CallbackError exception.');
@@ -129,11 +130,11 @@ this.postJsonWithPath = function(host, path, jreq, callbackGood, callbackError) 
 	this.postWithPath(host, path, jreq, CONST_HeaderApplicationJson, callbackGood, callbackError);
 }
 this.postWithPath = function(host, path, jreq, contentType, callbackGood, callbackError) {
-	var urlCracked = new url.parse(host);
+	const urlCracked = new URL(host);
 	//console.log('urlCracked: ' + util.inspect(urlCracked, null, null));
-	var dataString = skky.isObject(jreq) ? JSON.stringify(jreq) : skky.nonNull(jreq);
+	const dataString = skky.isObject(jreq) ? JSON.stringify(jreq) : skky.nonNull(jreq);
 
-	var options = {
+	const options = {
 		host: urlCracked.hostname,
 		path: skky.nonNull(path, urlCracked.pathname),
 		port: urlCracked.port,
@@ -149,9 +150,9 @@ this.postWithPath = function(host, path, jreq, contentType, callbackGood, callba
 }
 this.postStringData = function(options, dataString, callbackGood, callbackError) {
 	try {
-		var self = this;
+		const self = this;
 		//console.log('netcomm.post to ' + options.host + options.path + ': ' + (skky.hasData(dataString) ? dataString : '[empty]') + '.');
-		var req = http.request(options, function(res) {
+		const req = http.request(options, function(res) {
 			//console.log('StatusCode: ' + res.statusCode + ' from ' + options.host + '.');
 			//console.log('Headers: ' + JSON.stringify(res.headers));
 			//console.log('netcomm.post to ' + options.host + options.path + ': ' + (skky.hasData(dataString) ? dataString : '[empty]') + '.');
@@ -163,7 +164,7 @@ this.postStringData = function(options, dataString, callbackGood, callbackError)
 			}
 			else {
 				//console.log(res.headers);
-				var myerr = {};
+				const myerr = {};
 				myerr.message = 'Invalid Content type of ' + skky.nonNull(res.headers['content-type'], '[[empty]]') + '.';
 				if (skky.isFunction(callbackError)) {
 					try {
@@ -178,7 +179,7 @@ this.postStringData = function(options, dataString, callbackGood, callbackError)
 		});
 		req.on('error', function(e) {
 			console.log('netcomm.post error: ' + skky.nonNull(e.message) + '.');
-			var errMsg = String(skky.nonNull(e && e.message, '')).replace(/\r|\n/g, '');
+			const errMsg = String(skky.nonNull(e && e.message, '')).replace(/\r|\n/g, '');
 			console.log('netcomm.post error details: ' + errMsg);
 			if (skky.isFunction(callbackError)) {
 				try {

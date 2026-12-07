@@ -35,3 +35,8 @@ jspm_packages
 
 # Optional REPL history
 .node_repl_history
+
+# Device configuration (contains the gero key). Copy config.example.json to config.json.
+config.json
+config.all.json
+*.json.bak

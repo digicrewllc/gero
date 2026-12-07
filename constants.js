@@ -1,3 +1,5 @@
+'use strict';
+
 const skky = require('./skky');
 
 function define(name, value) {

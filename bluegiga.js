@@ -1,6 +1,8 @@
+'use strict';
+
 const util = require('util');
 const skky = require('./skky');
-const noble = require('noble');
+const noble = require('@abandonware/noble');
 
 console.log('bluegiga noble starting...');
 
@@ -11,14 +13,14 @@ function CharPerph(characteristic, peripheral) {
 	this.missedData = null;
 }
 
-var gerobg = {
+const gerobg = {
 	charper: [],
 	peripheralIds: [],
 	serviceUuids: ['1802'],
 	allowDups: true,
 
 	addCharacteristic: function(characteristic, peripheral) {
-		var cp = this.findCharacteristic(peripheral.id);
+		let cp = this.findCharacteristic(peripheral.id);
 		if (null == cp) {
 			cp = new CharPerph(characteristic, peripheral);
 			this.charper.push(cp);
@@ -31,7 +33,7 @@ var gerobg = {
 		return cp;
 	},
 	findCharacteristic: function(pid) {
-		for(var i = 0; i < this.charper.length; ++i) {
+		for(let i = 0; i < this.charper.length; ++i) {
 			if (this.charper[i].p.id == pid)
 				return this.charper[i];
 		}
@@ -39,9 +41,9 @@ var gerobg = {
 		return null;
 	},
 	removeCharacteristic: function(pid) {
-		var found = false;
+		let found = false;
 		
-		for(var i = 0; i < this.charper.length; ++i) {
+		for(let i = 0; i < this.charper.length; ++i) {
 			if (this.charper[i].p.id == pid) {
 				console.log('bluegiga:  removing characteristic with peripheral id: ' + pid + '.');
 				this.charper.splice(i, 1);
@@ -52,13 +54,13 @@ var gerobg = {
 		return found;
 	},
 	writeData: function(red, green, blue) {
-		var fname = 'writeData: ';
+		const fname = 'writeData: ';
 
 		console.log(fname + 'red: ' + red + ', green: ' + green + ', blue: ' + blue + ' to ' + this.charper.length + ' devices.');
 		
-		var numSent = 0;
-		var data = new Buffer([red, green, blue]);
-		for(var i = 0, cp = null; i < this.charper.length; ++i) {
+		let numSent = 0;
+		const data = Buffer.from([red, green, blue]);
+		for(let i = 0, cp = null; i < this.charper.length; ++i) {
 			cp = this.charper[i];
 			if (cp.isActive) {
 				++numSent;
@@ -74,8 +76,8 @@ var gerobg = {
 	},
 
 	printPeripherals: function() {
-		var s = '';
-		for(var i = 0; i < this.charper.length; ++i) {
+		let s = '';
+		for(let i = 0; i < this.charper.length; ++i) {
 			if (i > 0)
 				s += ', ';
 			s += this.charper[i].p.id;
@@ -86,7 +88,7 @@ var gerobg = {
 };
 
 noble.on('stateChange', function(state) {
-	var fname = 'bluegiga: ';
+	const fname = 'bluegiga: ';
 	console.log(fname + 'on -> stateChange: ' + state);
 	
 	if (state === 'poweredOn') {
@@ -97,26 +99,26 @@ noble.on('stateChange', function(state) {
 });
 
 noble.on('scanStart', function() {
-	var fname = 'bluegiga: ';
+	const fname = 'bluegiga: ';
 	console.log(fname + 'on -> scanStart');
 	
 	gerobg.printPeripherals();
 });
 
 noble.on('warning', function(message) {
-	var fname = 'bluegiga: ';
+	const fname = 'bluegiga: ';
 	console.log(fname + 'on -> warning: ' + skky.nonNull(message));
 	
 	gerobg.printPeripherals();
 });
 
 noble.on('scanStop', function() {
-	var fname = 'bluegiga: ';
+	const fname = 'bluegiga: ';
 	console.log(fname + 'on -> scanStop');
 });
 
 function discoverServices(peripheral) {
-	var fname = 'bluegiga: ';
+	const fname = 'bluegiga: ';
 	
 	peripheral.discoverServices(gerobg.serviceUuids, function(errsvc, services) {
 		services.forEach(function(service) {
@@ -126,7 +128,7 @@ function discoverServices(peripheral) {
 				service.discoverCharacteristics(null, function(error, characteristics) {
 					if (skky.isNullOrUndefined(error)) {
 						//console.log('discovered Characteristics' + characteristics[0]);
-						var cp = gerobg.addCharacteristic(characteristics[0], peripheral);
+						const cp = gerobg.addCharacteristic(characteristics[0], peripheral);
 						if (!skky.isNullOrUndefined(cp.missedData)) {
 							setTimeout(function() {
 								cp.c.write(cp.missedData, true);
@@ -165,7 +167,7 @@ noble.on('discover', function(peripheral) {
 		connectPeripheral(peripheral);
 		
 		peripheral.on('disconnect', function() {
-			var cp = gerobg.findCharacteristic(peripheral.id);
+			const cp = gerobg.findCharacteristic(peripheral.id);
 			if (null != cp)
 				cp.isActive = false;
 
@@ -179,9 +181,9 @@ noble.on('discover', function(peripheral) {
 });
 
 exports.sendled = function(red, green, blue) {
-	var fname = 'bluegiga: sendled: ';
+	const fname = 'bluegiga: sendled: ';
 
-	var numFound = 0;
+	let numFound = 0;
 	try {
 		numFound = gerobg.writeData(red, green, blue);
 	}

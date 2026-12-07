@@ -1,8 +1,10 @@
+'use strict';
+
 this.allGood = function(iot, hasObject) {
 	if (this.isNullOrUndefined(iot))
 		return false;
 
-	var good = (this.isNullOrUndefined(iot.code) || (iot.code >= 0));
+	let good = (this.isNullOrUndefined(iot.code) || (iot.code >= 0));
 	if (good && (iot.err || []).length > 0)
 		good = false;
 	if(good && (hasObject || false))
@@ -31,9 +33,9 @@ this.addObjectToList = function(objarr, obj) {
 
 	objarr = (objarr || []);
 
-	var i = 0;
+	let i = 0;
 	while(true) {
-		var geto = this.getObject(obj, i);
+		const geto = this.getObject(obj, i);
 		if (this.isNullOrUndefined(geto))
 			break;
 
@@ -78,12 +80,12 @@ this.hasData = function(o, minlength) {
 		return minlength <= 1;
 
 	if (this.isObject(o)) {
-		for (var prop in o) {
-			if (o.hasOwnProperty(prop))
+		for (const prop in o) {
+			if (Object.hasOwn(o, prop))
 				return true;
 		}
 
-		return !(true && JSON.stringify(o) === JSON.stringify({}));
+		return JSON.stringify(o) !== '{}';
 	}
 
 	return true;	// Must be a number or boolean or something.
@@ -105,7 +107,7 @@ this.isBoolean = function(b) {
 	return 'boolean' === typeof b;
 };
 this.isArray = function(o, minLength) {
-	var isok = (this.isObject(o) && (Object.prototype.toString.call(o) == '[object Array]'));
+	let isok = (this.isObject(o) && (Object.prototype.toString.call(o) == '[object Array]'));
 	//('number' === typeof (o.length)) && (o.propertyIsEnumerable && !o.propertyIsEnumerable('length')));
 	if (isok)
 		isok = (o.length >= (minLength || 0));
@@ -131,4 +133,13 @@ this.ltrim = function(str) {
 };
 this.rtrim = function(str) {
 	return this.nonNull(str).replace(/\s+$/, "");
+};
+
+// Synchronous sleep in microseconds (replaces the native `sleep` package).
+// Blocks the event loop, which GPIO bit-banging and Morse timing rely on.
+const sleepCell = new Int32Array(new SharedArrayBuffer(4));
+this.usleep = function(microseconds) {
+	const ms = Number(microseconds) / 1000;
+	if (ms > 0)
+		Atomics.wait(sleepCell, 0, 0, ms);
 };

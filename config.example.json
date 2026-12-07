@@ -1,0 +1,6 @@
+{
+  "mainServerUrl": "wss://iot.geroix.com/gero.ashx",
+  "gerokey": "<your-gero-key>",
+  "localWebServerListeningPort": 8000,
+  "configRequestRetryInMillis": 2000
+}

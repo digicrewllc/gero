@@ -11,33 +11,34 @@
 # Description: Start Geroix Gero at boot time.
 ### END INIT INFO
 
+stop_gero()
+{
+	echo "Stopping Gero"
+	pkill -f 'node index.js' || true
+}
+
+start_gero()
+{
+	echo "Starting Gero"
+	sh /opt/geroix/gero/start.sh
+	echo "Starting Gero done"
+}
+
 case "$1" in
- start)
-  echo "Starting Gero"
-  sh /opt/geroix/gero/start.sh
-  echo "Starting Gero done"
-  ;;
-
- stop)
-  echo "Stopping Gero"
-  ret=$(ps aux | grep 'node index.js' | awk '{print $2}')
-  echo "Removing node by running >kill ${ret}"
-  kill ${ret}
-  ;;
-
-
- restart)
-  echo "Stopping Gero"
-  ret=$(ps aux | grep 'node index.js' | awk '{print $2}')
-  echo "Removing node by running >kill ${ret}"
-  sh /opt/geroix/gero/start.sh
-  echo "Starting Gero done"
-  ;;
-
- *)
-  echo "Usage: /etc/init.d/gero {start|stop|restart}"
-  exit 1
-  ;;
+	start)
+		start_gero
+		;;
+	stop)
+		stop_gero
+		;;
+	restart)
+		stop_gero
+		start_gero
+		;;
+	*)
+		echo "Usage: /etc/init.d/gero {start|stop|restart}"
+		exit 1
+		;;
 esac
 
 exit 0
