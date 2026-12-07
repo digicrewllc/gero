@@ -25,8 +25,7 @@
     "@abandonware/bleno": "^0.6.2",
     "@abandonware/noble": "^1.9.2-26",
     "mraa": "^1.9.0",
-    "opengpio": "^2.0.2",
-    "wiring-pi": "^2.2.1"
+    "opengpio": "^2.0.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

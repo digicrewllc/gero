@@ -1,6 +1,5 @@
 'use strict';
 
-const util = require('util');
 const skky = require('./skky');
 const noble = require('@abandonware/noble');
 

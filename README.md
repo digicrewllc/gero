@@ -28,7 +28,6 @@
 - Hardware packages are installed as optional dependencies, so `npm install` keeps going if one fails to build on your board:
   - `opengpio`: Raspberry Pi GPIO through libgpiod 2.x (all models, including the Pi 5)
   - `@abandonware/bleno` and `@abandonware/noble`: BLE (maintained forks of `bleno`/`noble`)
-  - `wiring-pi`: legacy Raspberry Pi GPIO, used only if `opengpio` is unavailable. It does not build on current Node versions and does not support the Pi 5.
   - `mraa`: Intel Edison GPIO
 
 ### Raspberry Pi setup
@@ -149,7 +148,6 @@ sudo /etc/init.d/gero start
 | `gero.js` | Core device object — GPIO registry, app runner, state reporting |
 | `gpio.js` | GPIO abstraction — wraps vendor-specific drivers |
 | `gpio-libgpiod.js` | Raspberry Pi GPIO driver (libgpiod via opengpio) |
-| `gpio-raspbian.js` | Legacy Raspberry Pi GPIO driver (wiring-pi) |
 | `gpio-arduino.js` | Arduino Edison GPIO driver |
 | `gpio-linux.js` | No-op GPIO driver for platforms without supported GPIO |
 | `wscomm.js` | WebSocket connection manager (reconnect, keep-alive, command routing) |

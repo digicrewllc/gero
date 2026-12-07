@@ -3,8 +3,8 @@
 const constants = require('./constants');
 const config = require(constants.ConfigFilename);
 
-// Pick the GPIO backend for this board. On a Raspberry Pi, prefer libgpiod
-// (every model, including the Pi 5) and fall back to the legacy wiring-pi backend.
+// Pick the GPIO backend for this board. Raspberry Pis (every model, including
+// the Pi 5) use libgpiod.
 function loadVendorGpio() {
 	const osInfo = config.osInfo || {};
 
@@ -18,14 +18,7 @@ function loadVendorGpio() {
 			return libgpiod;
 		}
 		catch(err) {
-			console.log('gpio: libgpiod backend unavailable (' + err.message + '). Trying wiring-pi.');
-		}
-
-		try {
-			return require('./gpio-raspbian');
-		}
-		catch(err) {
-			console.log('gpio: wiring-pi backend unavailable (' + err.message + ').');
+			console.log('gpio: libgpiod backend unavailable (' + err.message + '). Is opengpio installed (needs libgpiod-dev)?');
 		}
 	}
 
@@ -40,7 +33,7 @@ const skky = require('./skky');
 
 const CONST_GpioTypeLed = 1;
 const CONST_GpioTypeButton = 2;
-const CONST_GpioTypeClock = 3;
+// Type 3 (clock) is defined by the server but has no hardware behaviour here.
 const CONST_GpioTypePwm = 4;
 const CONST_GpioTypeOnOff = 5;
 const CONST_GpioTypeDigitalInput = 6;

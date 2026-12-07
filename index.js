@@ -721,18 +721,6 @@ function init() {
 	}
 }
 
-function toggleTest() {
-	let state = false;
-
-	setInterval(function() {
-		state = !state;
-		//var s = '{"geroid":2,"c":[{"o":[{"gpioid":19,"state":' + (state ? 1 : 0) + '}],"code":2,"id":7959,"ts":1473103908258}],"id":7960,"ts":1473103908258}';
-		// Send General Messages (26)
-		const s = '{"geroid":' + config.nodeId + ',"c":[{"o":[{"state":' + (state ? 1 : 0) + '}],"code":26,"id":7777,"ts":1477777777777}],"id":7960,"ts":1478888888888}';
-		processCommands(JSON.parse(s));
-	}, 2000);
-}
-
 exports.processCommands = function(jso) {
 	return processCommands(jso);
 };

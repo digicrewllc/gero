@@ -4,13 +4,9 @@ const util = require('util');
 const app = require('./index');
 const bleno = require('@abandonware/bleno');
 const skky = require('./skky');
-const zlib = require('zlib'); 
 
 const BlenoPrimaryService = bleno.PrimaryService;
 const BlenoCharacteristic = bleno.Characteristic;
-const BlenoDescriptor = bleno.Descriptor;
-const serverConnection = null;
-const waitingForResponse = false;
 
 const CONST_DataChunkSize = 512;
 const CONST_GeroInitTimeoutInMs = 60000;
@@ -72,8 +68,7 @@ GeroCommandCharacteristic.prototype.onWriteRequest = function(data, offset, with
 
 	this._value = data;
 	console.log(fname + 'value = ' + this._value.toString());
-//	var iotret = app.processCommands(JSON.parse('{"geroid":13,"cmd":[{"obj":['+this._value+'],"code":2,"id":14051,"ts":1473400319339}],"id":14052,"ts":1473400319339}'));
-	const iotret = app.gpioSetState(this._value.toString());
+	app.gpioSetState(this._value.toString());
 
 	if (this._updateValueCallback) {
 		console.log(fname + 'notifying');
@@ -163,8 +158,7 @@ GeroInitCharacteristic.prototype.onWriteRequest = function(data, offset, without
 
 	this._value = data;
 	console.log(fname + 'value = ' + this._value.toString());
-//	var iotret = app.processCommands(JSON.parse('{"geroid":13,"cmd":[{"obj":['+this._value+'],"code":2,"id":14051,"ts":1473400319339}],"id":14052,"ts":1473400319339}'));
-	const iotret = app.gpioSetState(this._value.toString());
+	app.gpioSetState(this._value.toString());
    
 	if (this._updateValueCallback) {
 		console.log(fname + ' notifying');
@@ -200,9 +194,8 @@ GeroGetStateCharacteristic.prototype.onReadRequest = function(offset, callback) 
 	try {
 		console.log(fname + 'offset: ' + offset + ', last rx time: ' + this.lastSentTime + '.');
 
-		const prevTime = this.lastSentTime;
 		this.lastSentTime = (new Date()).getTime();
-	
+
 		if (!offset) {
 			this._value = Buffer.from(app.gpioGetStateJsonFromAll());
 		}
@@ -228,8 +221,7 @@ GeroGetStateCharacteristic.prototype.onWriteRequest = function(data, offset, wit
 
 	this._value = data;
 	console.log(fname + 'value = ' + this._value.toString());
-//	var iotret = app.processCommands(JSON.parse('{"geroid":13,"cmd":[{"obj":['+this._value+'],"code":2,"id":14051,"ts":1473400319339}],"id":14052,"ts":1473400319339}'));
-	const iotret = app.gpioGetStateJsonFromAll();
+	app.gpioGetStateJsonFromAll();
    
 	if (this._updateValueCallback) {
 		console.log(fname + ' notifying');

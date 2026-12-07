@@ -4,7 +4,6 @@ const util = require('util');
 const http = require('http');
 const constants = require('./constants');
 const skky = require('./skky');
-const iot = require('./iot');
 const netcomm = require('./netcomm');
 const app = require('./index');
 
