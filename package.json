@@ -28,12 +28,18 @@
     "opengpio": "^2.0.2"
   },
   "overrides": {
+    "tar": "^8.1.0",
     "@abandonware/bluetooth-hci-socket": {
       "@mapbox/node-pre-gyp": "^2.0.3",
-      "node-gyp": "^13.1.0"
+      "node-gyp": "^13.1.0",
+      "tar": "^8.1.0"
+    },
+    "@mapbox/node-pre-gyp": {
+      "tar": "^8.1.0"
     },
     "xpc-connect": {
-      "node-gyp": "^13.1.0"
+      "node-gyp": "^13.1.0",
+      "tar": "^8.1.0"
     }
   },
   "devDependencies": {
